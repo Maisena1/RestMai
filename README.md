@@ -4,10 +4,9 @@ Sistema de gestión para restaurantes, bares y cafeterías: pedidos por mesa, co
 barra, cobros, control de stock y dashboard del dueño. Funciona sin internet y sincroniza al
 volver la conexión.
 
-> **Estado: Fase 7 completada.** Todas las herramientas del salón: login con PIN, catálogo,
-> mesas y comandero, cocina en tiempo real, cobros mixtos, caja con arqueo, comprobante no fiscal
-> PDF, stock con recetas y funcionamiento offline con sincronización sin duplicados. El dueño
-> además tiene su panel con ventas del día, comparación semanal, más vendidos y alertas.
+> **Estado: Fase 8 completada.** Sistema completo: salón y comandero, cocina en tiempo real,
+> cobros mixtos, caja con arqueo, comprobante no fiscal PDF, stock con recetas, modo offline con
+> sincronización sin duplicados, panel del dueño y despliegue documentado con backups automáticos.
 
 ## Stack
 
@@ -77,14 +76,20 @@ npm run db:reset
 
 Todas son opcionales en desarrollo; se leen desde un `.env` en la raíz (ver `.env.example`).
 
-| Variable              | Default               | Uso                                                         |
-| --------------------- | --------------------- | ----------------------------------------------------------- |
-| `PORT`                | `3001`                | Puerto de la API.                                           |
-| `HOST`                | `0.0.0.0`             | Interfaz donde escucha la API.                              |
-| `DATABASE_PATH`       | `data/maiRest.db`     | Archivo SQLite.                                             |
-| `JWT_SECRET`          | secreto de desarrollo | Firma de los tokens. **Obligatorio en producción.**         |
-| `DEFAULT_TENANT_SLUG` | `restmai-demo`        | Tenant que resuelve el login mientras hay un solo local.    |
-| `VITE_API_URL`        | vacío (usa el proxy)  | URL de la API cuando la web no corre detrás del proxy Vite. |
+| Variable                  | Default               | Uso                                                         |
+| ------------------------- | --------------------- | ----------------------------------------------------------- |
+| `PORT`                    | `3001`                | Puerto de la API.                                           |
+| `HOST`                    | `0.0.0.0`             | Interfaz donde escucha la API.                              |
+| `DATABASE_PATH`           | `data/maiRest.db`     | Archivo SQLite.                                             |
+| `JWT_SECRET`              | secreto de desarrollo | Firma de los tokens. **Obligatorio en producción.**         |
+| `DEFAULT_TENANT_SLUG`     | `restmai-demo`        | Tenant que resuelve el login mientras hay un solo local.    |
+| `LOG_LEVEL`               | `info`                | Nivel de logs estructurados de Fastify.                     |
+| `RATE_LIMIT_MAX`          | `300`                 | Máximo de requests por minuto y por IP.                     |
+| `LOGIN_RATE_LIMIT_MAX`    | `10`                  | Intentos de login por minuto y por IP.                      |
+| `BACKUP_DIR`              | `data/backups`        | Carpeta de backups automáticos de SQLite.                   |
+| `BACKUP_INTERVAL_MINUTES` | `360`                 | Cada cuántos minutos se hace la copia segura.               |
+| `BACKUP_KEEP`             | `14`                  | Cuántos backups se conservan.                               |
+| `VITE_API_URL`            | vacío (usa el proxy)  | URL de la API cuando la web no corre detrás del proxy Vite. |
 
 ## Scripts
 
@@ -93,9 +98,10 @@ Todas son opcionales en desarrollo; se leen desde un `.env` en la raíz (ver `.e
 | `npm run dev:all`    | Levanta API y web juntas (detecta `print-agent` automáticamente). |
 | `npm run dev:api`    | Solo la API, con recarga en caliente.                             |
 | `npm run dev:web`    | Solo el frontend (Vite).                                          |
-| `npm run dev:agent`  | Servicio de impresión (placeholder hasta la Fase 4).              |
+| `npm run dev:agent`  | Servicio de impresión (placeholder hasta crear `print-agent`).    |
 | `npm run db:migrate` | Aplica las migraciones de Drizzle.                                |
 | `npm run db:seed`    | Carga/actualiza los datos demo (idempotente).                     |
+| `npm run db:backup`  | Copia segura de la base SQLite con la API de backup.              |
 | `npm run db:reset`   | Borra la base, migra y vuelve a sembrar.                          |
 | `npm test`           | Tests de todos los workspaces con Vitest.                         |
 | `npm run typecheck`  | Chequeo de tipos de todos los workspaces.                         |
@@ -240,6 +246,86 @@ Respuesta de ejemplo de `/health`:
 }
 ```
 
+## Arquitectura
+
+- **`apps/web` (PWA):** React + Vite. Habla con la API por `/api` y escucha eventos en vivo por
+  `/ws`. La capa offline guarda las escrituras en IndexedDB (Dexie) y las reenvía con
+  `Idempotency-Key`, y cachea las últimas lecturas para seguir navegando sin conexión.
+- **`apps/api`:** Fastify + Drizzle + SQLite. Un único proceso escritor: migraciones al arrancar,
+  idempotencia de operaciones, backups periódicos con la API de backup de `better-sqlite3`.
+- **`packages/shared`:** contratos Zod, tipos de la API y cálculos de dinero, divisiones de cuenta
+  y stock compartidos por cliente y servidor.
+- **Flujo del local:** mesa abierta → ítems → comanda por estación → pantalla de cocina → cobro
+  (pagos mixtos) → cierre de caja → descuento de stock por receta → panel del dueño.
+
+## Despliegue en un VPS
+
+Ejemplo con Node.js 22+, nginx y systemd (sin Docker). Se asume Debian/Ubuntu.
+
+```bash
+# 1. Dependencias del sistema
+sudo apt update && sudo apt install -y nginx git
+# Node 22+ (nvm o nodesource) y certbot para HTTPS
+sudo apt install -y certbot python3-certbot-nginx
+
+# 2. Usuario y código
+sudo useradd -r -m -d /opt/restmai restmai || true
+sudo -u restmai git clone <repo> /opt/restmai
+cd /opt/restmai
+sudo -u restmai npm ci
+
+# 3. Configuración de producción
+sudo -u restmai cp .env.example .env
+# editar .env: JWT_SECRET largo y único, NODE_ENV=production, BACKUP_DIR
+sudo -u restmai npm run setup
+sudo -u restmai npm run build
+
+# 4. Servicio de la API + nginx
+sudo cp deploy/restmai-api.service /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now restmai-api
+sudo cp deploy/nginx.conf /etc/nginx/sites-available/restmai
+sudo ln -sf /etc/nginx/sites-available/restmai /etc/nginx/sites-enabled/restmai
+sudo nginx -t && sudo systemctl reload nginx
+sudo certbot --nginx -d restmai.example.com
+```
+
+Notas:
+
+- La base vive en `data/` (o donde diga `DATABASE_PATH`): ese directorio debe ser persistente y
+  estar en el backup del VPS.
+- El WebSocket (`/ws`) necesita el upgrade de nginx; ya está en `deploy/nginx.conf`.
+- En el local, la PWA se instala desde el navegador y apunta al dominio del VPS (o a la IP local).
+- `JWT_SECRET` es obligatorio con `NODE_ENV=production`: la API no arranca sin él.
+
+## Agregar un local nuevo
+
+Hoy el alta de locales es por base de datos (no hay pantalla de administración de locales). El
+modelo es multi-tenant: cada `tenants` tiene uno o más `locations`, y las mesas, usuarios y datos
+cuelgan de ese local.
+
+```sql
+-- IDs UUID generados a mano (por ejemplo con crypto.randomUUID()).
+INSERT INTO tenants (id, slug, name, created_at, updated_at)
+VALUES ('<uuid-tenant>', 'bar-central', 'Bar Central', strftime('%Y-%m-%dT%H:%M:%fZ','now'), strftime('%Y-%m-%dT%H:%M:%fZ','now'));
+
+INSERT INTO locations (id, tenant_id, name, address, prep_target_minutes, created_at, updated_at)
+VALUES ('<uuid-location>', '<uuid-tenant>', 'Casa central', 'Av. Siempreviva 742', 15, strftime('%Y-%m-%dT%H:%M:%fZ','now'), strftime('%Y-%m-%dT%H:%M:%fZ','now'));
+```
+
+Después creá áreas, mesas y usuarios para ese tenant/local (el seed demo es el mejor ejemplo:
+`apps/api/src/db/seed.ts`). El login resuelve el tenant con `DEFAULT_TENANT_SLUG` mientras haya un
+solo local; con varios, hace falta extender el login para elegir local (siguiente paso natural).
+
+## Backups
+
+- La API hace un backup al arrancar y cada `BACKUP_INTERVAL_MINUTES` (6 h por defecto) usando la API
+  de backup de `better-sqlite3`, que copia de forma consistente aunque haya escrituras.
+- Conserva los últimos `BACKUP_KEEP` (14 por defecto) en `BACKUP_DIR` (`data/backups`).
+- Manual: `npm run db:backup`.
+- Restaurar: frenar la API, reemplazar `data/maiRest.db` por el backup elegido (y borrar los
+  `-wal`/`-shm` viejos), y volver a arrancar. Las migraciones pendientes se aplican solas.
+
 ## Calidad
 
 ```bash
@@ -273,6 +359,9 @@ CI (`.github/workflows/ci.yml`) corre lint, typecheck y tests en cada push/PR.
 - **Fase 7 - Dashboard del dueño (completada):** ventas del día, tickets, ticket promedio, mesas
   ocupadas y tiempo de cocina; ventas por hora, comparación semanal, más vendidos y panel de
   alertas (stock, demoras, mermas y caja), mobile-first.
-- **Fase 8:** endurecimiento y despliegue.
+- **Fase 8 - Endurecimiento y despliegue (completada):** logs estructurados con redacción de
+  tokens, rate limiting global y de login, backups automáticos con la API de backup de SQLite,
+  test end-to-end del flujo crítico, configuración de nginx/systemd y README con despliegue,
+  arquitectura y alta de locales.
 
 Decisiones de implementación: [`docs/decisiones.md`](docs/decisiones.md).

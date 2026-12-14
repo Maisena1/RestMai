@@ -1,5 +1,6 @@
 import { buildApp } from './app';
 import { config } from './config';
+import { startBackupScheduler } from './db/backup';
 import { closeDatabase, getDatabase, migrateDatabase } from './db/client';
 
 async function main(): Promise<void> {
@@ -7,9 +8,16 @@ async function main(): Promise<void> {
   migrateDatabase(connection.db);
 
   const app = buildApp({ connection, logger: true });
+  const stopBackups = startBackupScheduler(connection, {
+    dir: config.backupDir,
+    keep: config.backupKeep,
+    intervalMinutes: config.backupIntervalMinutes,
+    log: (message) => app.log.info(message),
+  });
 
   const shutdown = async (signal: string): Promise<void> => {
     app.log.info({ signal }, 'Cerrando API...');
+    stopBackups();
     try {
       await app.close();
     } finally {

@@ -24,28 +24,32 @@ export function authRoutes(db: AppDatabase) {
       return listStaff(db, tenant.id);
     });
 
-    app.post('/login', async (request, reply) => {
-      const input = parseWith(loginInputSchema, request.body);
-      const user = findUserById(db, input.userId);
+    app.post(
+      '/login',
+      { config: { rateLimit: { max: config.loginRateLimitMax, timeWindow: '1 minute' } } },
+      async (request, reply) => {
+        const input = parseWith(loginInputSchema, request.body);
+        const user = findUserById(db, input.userId);
 
-      if (!user || !user.active || !verifyPin(input.pin, user.pinHash, user.pinSalt)) {
-        throw new HttpError(401, 'INVALID_CREDENTIALS', 'Usuario o PIN incorrectos');
-      }
+        if (!user || !user.active || !verifyPin(input.pin, user.pinHash, user.pinSalt)) {
+          throw new HttpError(401, 'INVALID_CREDENTIALS', 'Usuario o PIN incorrectos');
+        }
 
-      const now = new Date().toISOString();
-      touchLastLogin(db, user.id, now);
+        const now = new Date().toISOString();
+        touchLastLogin(db, user.id, now);
 
-      const payload: JwtPayload = {
-        sub: user.id,
-        tenantId: user.tenantId,
-        locationId: user.locationId,
-        role: user.role,
-        name: user.name,
-      };
-      const token = app.jwt.sign(payload, { expiresIn: '12h' });
-      const result: LoginResult = { token, user: toAuthUser(user) };
-      return reply.send(result);
-    });
+        const payload: JwtPayload = {
+          sub: user.id,
+          tenantId: user.tenantId,
+          locationId: user.locationId,
+          role: user.role,
+          name: user.name,
+        };
+        const token = app.jwt.sign(payload, { expiresIn: '12h' });
+        const result: LoginResult = { token, user: toAuthUser(user) };
+        return reply.send(result);
+      },
+    );
 
     app.get('/me', { preHandler: authenticate }, async (request) => {
       const user = findUserById(db, request.user.sub);

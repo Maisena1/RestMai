@@ -372,3 +372,36 @@ del local.
 
 - `dashboard:read` solo para dueño y encargado. El resto de los roles entra al salón o a su
   pantalla habitual.
+
+## D-046 - Rate limiting
+
+- Límite global de 300 requests por minuto por IP y 10 intentos de login por minuto por IP,
+  configurables con `RATE_LIMIT_MAX` y `LOGIN_RATE_LIMIT_MAX`.
+- Se aplica en la API (Fastify), no en nginx, para que valga igual detrás de un proxy o en la red
+  local.
+
+## D-047 - Backups automáticos
+
+- Se usa la API de backup de `better-sqlite3` (`sqlite.backup`), nunca una copia del archivo en
+  caliente: la copia es consistente incluso con WAL y escrituras en curso.
+- Corre al arrancar la API y cada `BACKUP_INTERVAL_MINUTES` (6 h), conserva los últimos
+  `BACKUP_KEEP` (14) y también se puede disparar a mano con `npm run db:backup`.
+- Para restaurar: frenar la API, reemplazar `data/maiRest.db` por el backup, borrar `-wal`/`-shm`
+  viejos y arrancar (las migraciones pendientes se aplican solas).
+
+## D-048 - Despliegue sin Docker
+
+- nginx sirve la PWA compilada (`apps/web/dist`), proxya `/api` y `/health` a la API y hace el
+  upgrade del WebSocket en `/ws`. La API corre como servicio systemd con `.env` propio.
+- HTTPS con certbot. La base SQLite y los backups viven en `data/` (volumen persistente).
+- `JWT_SECRET` es obligatorio con `NODE_ENV=production`: la API no arranca sin él.
+- Los archivos de referencia están en `deploy/` (`restmai-api.service` y `nginx.conf`).
+
+## D-049 - Tests end-to-end
+
+- `apps/api/test/e2e.test.ts` recorre el flujo crítico por HTTP con `inject`: pedido, comanda de
+  cocina, cobro en dos medios, reenvío idempotente del mismo pago, cierre de caja y panel.
+- El flujo offline se cubre con los tests de la outbox en `apps/web/test/offline.test.ts` y la
+  idempotencia en `apps/api/test/idempotency.test.ts`.
+- No hay E2E de navegador (Playwright) en esta entrega: no hay navegador disponible en el entorno y
+  el valor está en la lógica, no en el render.

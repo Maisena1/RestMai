@@ -2,6 +2,7 @@ import type { FastifyInstance, FastifyReply } from 'fastify';
 import Fastify from 'fastify';
 import cors from '@fastify/cors';
 import jwt from '@fastify/jwt';
+import rateLimit from '@fastify/rate-limit';
 import type { HealthResponse } from '@restmai/shared';
 import { APP_VERSION, config } from './config';
 import type { DatabaseConnection } from './db/client';
@@ -32,12 +33,23 @@ export function buildApp({
   realtime = new RealtimeHub(),
 }: BuildAppOptions): FastifyInstance {
   const app = Fastify({
-    logger,
+    logger: logger
+      ? {
+          level: config.logLevel,
+          // Nunca loguear tokens ni cabeceras sensibles.
+          redact: ['req.headers.authorization', 'req.headers.cookie'],
+        }
+      : false,
   });
 
   // En local la web corre en otro puerto (Vite). En producción se restringe.
   app.register(cors, { origin: true });
   app.register(jwt, { secret: config.jwtSecret });
+  app.register(rateLimit, {
+    global: true,
+    max: config.rateLimitMax,
+    timeWindow: '1 minute',
+  });
   registerIdempotency(app, connection.db);
   app.register(realtimeRoutes(realtime));
 

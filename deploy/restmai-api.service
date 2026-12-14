@@ -1,0 +1,20 @@
+[Unit]
+Description=RestMai API
+After=network.target
+
+[Service]
+Type=simple
+User=restmai
+Group=restmai
+WorkingDirectory=/opt/restmai
+EnvironmentFile=/opt/restmai/.env
+Environment=NODE_ENV=production
+ExecStart=/usr/bin/npm run start --workspace @restmai/api
+Restart=always
+RestartSec=5
+# Deja que la API cierre SQLite ordenadamente.
+KillSignal=SIGTERM
+TimeoutStopSec=20
+
+[Install]
+WantedBy=multi-user.target

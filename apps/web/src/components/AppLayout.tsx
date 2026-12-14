@@ -120,7 +120,7 @@ export function AppLayout() {
       <ReadyNotifications />
 
       <footer className="app-footer">
-        <span>RestMai · Fase 7</span>
+        <span>RestMai · Fase 8</span>
         <span className="footer-sep">·</span>
         <span>Hecho para gastronomía argentina</span>
       </footer>
