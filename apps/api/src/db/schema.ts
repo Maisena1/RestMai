@@ -246,6 +246,147 @@ export const productModifierGroups = sqliteTable(
   ],
 );
 
+/* ------------------------------------------------------------------ */
+/* Salón y pedidos (Fase 2)                                           */
+/* ------------------------------------------------------------------ */
+
+export const orders = sqliteTable(
+  'orders',
+  {
+    id: text('id').primaryKey(),
+    tenantId: text('tenant_id')
+      .notNull()
+      .references(() => tenants.id, { onDelete: 'cascade' }),
+    locationId: text('location_id')
+      .notNull()
+      .references(() => locations.id, { onDelete: 'restrict' }),
+    tableId: text('table_id')
+      .notNull()
+      .references(() => tables.id, { onDelete: 'restrict' }),
+    status: text('status', { enum: ['open', 'closed', 'cancelled', 'merged'] })
+      .notNull()
+      .default('open'),
+    guestCount: integer('guest_count').notNull().default(2),
+    notes: text('notes'),
+    openedBy: text('opened_by').references(() => users.id, { onDelete: 'set null' }),
+    openedAt: text('opened_at')
+      .notNull()
+      .default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`),
+    closedAt: text('closed_at'),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [
+    index('orders_tenant_idx').on(table.tenantId),
+    index('orders_table_idx').on(table.tableId),
+    index('orders_status_idx').on(table.status),
+    // Una mesa no puede tener dos pedidos abiertos al mismo tiempo.
+    uniqueIndex('orders_open_table_unique')
+      .on(table.tableId)
+      .where(sql`${table.status} = 'open'`),
+  ],
+);
+
+/** Comanda enviada a una estación. La pantalla de cocina (Fase 3) lee esta tabla. */
+export const tickets = sqliteTable(
+  'tickets',
+  {
+    id: text('id').primaryKey(),
+    tenantId: text('tenant_id')
+      .notNull()
+      .references(() => tenants.id, { onDelete: 'cascade' }),
+    orderId: text('order_id')
+      .notNull()
+      .references(() => orders.id, { onDelete: 'cascade' }),
+    tableId: text('table_id')
+      .notNull()
+      .references(() => tables.id, { onDelete: 'restrict' }),
+    station: text('station', { enum: ['kitchen', 'bar'] }).notNull(),
+    /** Número de comanda dentro del pedido. */
+    number: integer('number').notNull(),
+    status: text('status', { enum: ['pending', 'in_progress', 'ready', 'cancelled'] })
+      .notNull()
+      .default('pending'),
+    sentBy: text('sent_by').references(() => users.id, { onDelete: 'set null' }),
+    sentAt: text('sent_at')
+      .notNull()
+      .default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [
+    index('tickets_tenant_idx').on(table.tenantId),
+    index('tickets_order_idx').on(table.orderId),
+    index('tickets_station_idx').on(table.station, table.status),
+    uniqueIndex('tickets_order_number_unique').on(table.orderId, table.number),
+  ],
+);
+
+export const orderItems = sqliteTable(
+  'order_items',
+  {
+    id: text('id').primaryKey(),
+    tenantId: text('tenant_id')
+      .notNull()
+      .references(() => tenants.id, { onDelete: 'cascade' }),
+    orderId: text('order_id')
+      .notNull()
+      .references(() => orders.id, { onDelete: 'cascade' }),
+    productId: text('product_id')
+      .notNull()
+      .references(() => products.id, { onDelete: 'restrict' }),
+    /** Snapshot: el pedido no cambia si después se edita el producto. */
+    productName: text('product_name').notNull(),
+    basePriceCents: integer('base_price_cents').notNull(),
+    unitPriceCents: integer('unit_price_cents').notNull(),
+    quantity: integer('quantity').notNull().default(1),
+    station: text('station', { enum: ['kitchen', 'bar'] }).notNull(),
+    notes: text('notes'),
+    status: text('status', {
+      enum: ['pending', 'new', 'preparing', 'ready', 'delivered', 'cancelled'],
+    })
+      .notNull()
+      .default('pending'),
+    /** Null mientras el ítem no se envió a ninguna comanda. */
+    ticketId: text('ticket_id').references(() => tickets.id, { onDelete: 'set null' }),
+    createdBy: text('created_by').references(() => users.id, { onDelete: 'set null' }),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [
+    index('order_items_tenant_idx').on(table.tenantId),
+    index('order_items_order_idx').on(table.orderId),
+    index('order_items_ticket_idx').on(table.ticketId),
+    index('order_items_product_idx').on(table.productId),
+  ],
+);
+
+/** Snapshot de los modificadores elegidos para un ítem del pedido. */
+export const orderItemModifiers = sqliteTable(
+  'order_item_modifiers',
+  {
+    id: text('id').primaryKey(),
+    tenantId: text('tenant_id')
+      .notNull()
+      .references(() => tenants.id, { onDelete: 'cascade' }),
+    orderItemId: text('order_item_id')
+      .notNull()
+      .references(() => orderItems.id, { onDelete: 'cascade' }),
+    modifierId: text('modifier_id').references(() => modifiers.id, {
+      onDelete: 'set null',
+    }),
+    groupId: text('group_id'),
+    groupName: text('group_name').notNull(),
+    name: text('name').notNull(),
+    priceCents: integer('price_cents').notNull().default(0),
+    sortOrder: integer('sort_order').notNull().default(0),
+  },
+  (table) => [
+    index('order_item_modifiers_tenant_idx').on(table.tenantId),
+    index('order_item_modifiers_item_idx').on(table.orderItemId),
+  ],
+);
+
 export type Tenant = typeof tenants.$inferSelect;
 export type Location = typeof locations.$inferSelect;
 export type Category = typeof categories.$inferSelect;
@@ -255,3 +396,7 @@ export type RestaurantTable = typeof tables.$inferSelect;
 export type User = typeof users.$inferSelect;
 export type ModifierGroup = typeof modifierGroups.$inferSelect;
 export type Modifier = typeof modifiers.$inferSelect;
+export type Order = typeof orders.$inferSelect;
+export type Ticket = typeof tickets.$inferSelect;
+export type OrderItem = typeof orderItems.$inferSelect;
+export type OrderItemModifier = typeof orderItemModifiers.$inferSelect;

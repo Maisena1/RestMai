@@ -75,7 +75,7 @@ export function MenuPage() {
     <div className="page menu-page">
       <header className="page-head">
         <div>
-          <p className="eyebrow">Comandero · Fase 1</p>
+          <p className="eyebrow">Carta · Fase 2</p>
           <h1>El menú, siempre a mano.</h1>
           <p className="page-lead">
             {state === 'ready'
@@ -93,8 +93,7 @@ export function MenuPage() {
 
       <div className="notice notice-info">
         <span>
-          Estás viendo el menú. La toma de pedidos por mesa llega en la Fase 2; por ahora podés
-          revisar productos y modificadores.
+          Estás viendo la carta completa. Para tomar un pedido, abrí una mesa desde “Salón”.
         </span>
       </div>
 
@@ -309,7 +308,7 @@ export function MenuPage() {
             )}
 
             <div className="sheet-foot">
-              <p>La carga de pedidos con estos modificadores llega en la Fase 2.</p>
+              <p>Para cargar un pedido con estas opciones, abrí una mesa desde “Salón”.</p>
               <button type="button" className="button-primary" onClick={() => setSelected(null)}>
                 Entendido
               </button>

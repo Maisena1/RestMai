@@ -1,17 +1,22 @@
 import type {
+  AddOrderItemInput,
+  AreaWithTables,
   AuthUser,
   Category,
   CategoryInput,
   CategoryUpdate,
+  FrequentProduct,
   LoginResult,
   MenuCategory,
   ModifierGroup,
   ModifierGroupInput,
   ModifierGroupUpdate,
+  Order,
   Product,
   ProductInput,
   ProductUpdate,
   StaffMember,
+  UpdateOrderItemInput,
 } from '@restmai/shared';
 
 const TOKEN_KEY = 'restmai.token';
@@ -124,6 +129,34 @@ export const api = {
   },
   menu: {
     list: () => request<MenuCategory[]>('/menu'),
+  },
+  tables: {
+    list: () => request<AreaWithTables[]>('/tables'),
+  },
+  orders: {
+    get: (id: string) => request<Order>(`/orders/${id}`),
+    open: (tableId: string, guestCount: number) =>
+      request<Order>('/orders', { method: 'POST', body: { tableId, guestCount } }),
+    addItem: (orderId: string, input: AddOrderItemInput) =>
+      request<Order>(`/orders/${orderId}/items`, { method: 'POST', body: input }),
+    updateItem: (orderId: string, itemId: string, input: UpdateOrderItemInput) =>
+      request<Order>(`/orders/${orderId}/items/${itemId}`, {
+        method: 'PATCH',
+        body: input,
+      }),
+    removeItem: (orderId: string, itemId: string) =>
+      request<Order>(`/orders/${orderId}/items/${itemId}`, { method: 'DELETE' }),
+    send: (orderId: string) => request<Order>(`/orders/${orderId}/send`, { method: 'POST' }),
+    move: (orderId: string, tableId: string) =>
+      request<Order>(`/orders/${orderId}/move`, { method: 'POST', body: { tableId } }),
+    merge: (orderId: string, sourceOrderId: string) =>
+      request<Order>(`/orders/${orderId}/merge`, {
+        method: 'POST',
+        body: { sourceOrderId },
+      }),
+    cancel: (orderId: string) => request<void>(`/orders/${orderId}/cancel`, { method: 'POST' }),
+    frequentProducts: (limit = 8) =>
+      request<FrequentProduct[]>(`/orders/frequent-products?limit=${limit}`),
   },
   categories: {
     list: () => request<Category[]>('/categories'),

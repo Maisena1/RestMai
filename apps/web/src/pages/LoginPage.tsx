@@ -49,7 +49,7 @@ export function LoginPage() {
       setError(null);
       try {
         await login(selected.id, pinValue);
-        const from = (location.state as { from?: string } | null)?.from ?? '/menu';
+        const from = (location.state as { from?: string } | null)?.from ?? '/tables';
         navigate(from, { replace: true });
       } catch (err) {
         setError(
@@ -84,7 +84,7 @@ export function LoginPage() {
   }
 
   if (status === 'ready' && user) {
-    return <Navigate to="/menu" replace />;
+    return <Navigate to="/tables" replace />;
   }
 
   return (
@@ -107,7 +107,7 @@ export function LoginPage() {
               <CheckIcon size={17} /> Cada rol ve lo que necesita
             </li>
             <li>
-              <CheckIcon size={17} /> El menú del mozo, a un toque
+              <CheckIcon size={17} /> El salón y las mesas, en tiempo real
             </li>
             <li>
               <CheckIcon size={17} /> Administración simple para encargados
@@ -120,7 +120,7 @@ export function LoginPage() {
             </div>
           )}
         </div>
-        <p className="login-footnote">RestMai · Fase 1 · Autenticación y catálogo</p>
+        <p className="login-footnote">RestMai · Fase 2 · Salón, mesas y comandero</p>
       </section>
 
       <section className="login-panel" aria-labelledby="login-title">

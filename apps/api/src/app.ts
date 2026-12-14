@@ -8,6 +8,7 @@ import type { DatabaseConnection } from './db/client';
 import { HttpError, type ApiErrorPayload } from './lib/errors';
 import { authRoutes } from './routes/auth.routes';
 import { catalogRoutes } from './routes/catalog.routes';
+import { ordersRoutes } from './routes/orders.routes';
 
 export interface BuildAppOptions {
   connection: DatabaseConnection;
@@ -63,6 +64,7 @@ export function buildApp({ connection, logger = false }: BuildAppOptions): Fasti
 
   app.register(authRoutes(connection.db), { prefix: '/api/auth' });
   app.register(catalogRoutes(connection.db), { prefix: '/api' });
+  app.register(ordersRoutes(connection.db), { prefix: '/api' });
 
   app.get('/health', async (_request, reply: FastifyReply) => {
     const { sqlite } = connection;

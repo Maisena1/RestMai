@@ -2,7 +2,7 @@ import { NavLink, Outlet } from 'react-router-dom';
 import { ROLE_LABELS, canManageCatalog } from '@restmai/shared';
 import { useAuth } from '../auth/useAuth';
 import { Brand } from '../components/Brand';
-import { BookIcon, LogoutIcon, SlidersIcon } from '../components/icons';
+import { BookIcon, LogoutIcon, SlidersIcon, TableIcon } from '../components/icons';
 import { initials } from '../lib/format';
 
 export function AppLayout() {
@@ -14,8 +14,15 @@ export function AppLayout() {
   return (
     <div className="app-shell">
       <header className="topbar">
-        <Brand to="/menu" />
+        <Brand to="/tables" />
         <nav className="main-nav" aria-label="Navegación principal">
+          <NavLink
+            to="/tables"
+            className={({ isActive }) => `nav-link ${isActive ? 'is-active' : ''}`}
+          >
+            <TableIcon size={20} />
+            <span>Salón</span>
+          </NavLink>
           <NavLink
             to="/menu"
             className={({ isActive }) => `nav-link ${isActive ? 'is-active' : ''}`}
@@ -52,7 +59,7 @@ export function AppLayout() {
       </main>
 
       <footer className="app-footer">
-        <span>RestMai · Fase 1</span>
+        <span>RestMai · Fase 2</span>
         <span className="footer-sep">·</span>
         <span>Hecho para gastronomía argentina</span>
       </footer>

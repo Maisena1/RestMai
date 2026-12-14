@@ -71,7 +71,7 @@ export function AdminPage() {
     <div className="page admin-page">
       <header className="page-head">
         <div>
-          <p className="eyebrow">Administración · Fase 1</p>
+          <p className="eyebrow">Administración · Catálogo</p>
           <h1>Tu carta, como la querés.</h1>
           <p className="page-lead">
             Creá categorías, productos y opciones. Todo lo que guardes aparece al instante en el

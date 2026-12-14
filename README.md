@@ -4,10 +4,10 @@ Sistema de gestión para restaurantes, bares y cafeterías: pedidos por mesa, co
 barra, cobros, control de stock y dashboard del dueño. Funciona sin internet y sincroniza al
 volver la conexión.
 
-> **Estado: Fase 1 completada.** Login con PIN y roles, permisos por rol y catálogo completo
-> (categorías, productos y grupos de modificadores) con su administración web. El menú del mozo ya
-> muestra precios y opciones. La toma de pedidos por mesa llega en la Fase 2; la impresión, en la
-> Fase 4.
+> **Estado: Fase 2 completada.** Login con PIN y roles, catálogo administrable, salón con estado de
+> mesas en vivo, comandero con modificadores y notas, y comandas separadas por cocina y barra.
+> Mover, unir y liberar mesas. La pantalla de cocina en tiempo real llega en la Fase 3; la
+> impresión, en la Fase 4.
 
 ## Stack
 
@@ -124,8 +124,8 @@ El `print-agent` no existía en la Fase 0: `scripts/dev-all.mjs` lo detecta por 
 │  │  │  ├─ auth/     # hash de PIN, JWT y guards de permisos
 │  │  │  ├─ db/       # conexión, esquema, seed
 │  │  │  ├─ lib/      # errores HTTP y validación con Zod
-│  │  │  ├─ repositories/  # acceso a datos (usuarios y catálogo)
-│  │  │  ├─ routes/   # endpoints de auth y catálogo
+│  │  │  ├─ repositories/  # acceso a datos (usuarios, catálogo y pedidos)
+│  │  │  ├─ routes/   # endpoints de auth, catálogo, salón y pedidos
 │  │  │  ├─ app.ts    # app Fastify (testeable con inject)
 │  │  │  └─ index.ts  # bootstrap y migraciones
 │  │  └─ test/
@@ -135,7 +135,7 @@ El `print-agent` no existía en la Fase 0: `scripts/dev-all.mjs` lo detecta por 
 │        ├─ auth/     # contexto de sesión y login
 │        ├─ components/
 │        ├─ lib/      # cliente de la API y formato
-│        └─ pages/    # login, menú y administración
+│        └─ pages/    # login, salón, pedido, menú y administración
 ├─ packages/
 │  └─ shared/         # dinero, totales, división de cuentas, permisos, Zod
 ├─ scripts/           # dev:all, dev:agent, generador de íconos
@@ -152,8 +152,9 @@ El `print-agent` no existía en la Fase 0: `scripts/dev-all.mjs` lo detecta por 
   `npm run db:migrate`).
 - Un solo proceso de la API escribe la base.
 - Esquema actual: `tenants`, `locations`, `categories`, `products`, `areas`, `tables`, `users`,
-  `modifier_groups`, `modifiers` y `product_modifier_groups`. Las tablas de pedidos, pagos, caja,
-  stock e impresión se agregan en sus fases.
+  `modifier_groups`, `modifiers`, `product_modifier_groups`, `orders`, `order_items`,
+  `order_item_modifiers` y `tickets`. Las tablas de pagos, caja, stock e impresión se agregan en sus
+  fases.
 
 Los grupos de modificadores son reutilizables: se vinculan a varios productos con
 `product_modifier_groups`, así "Punto de cocción" se mantiene en un solo lugar.
@@ -162,26 +163,37 @@ Los grupos de modificadores son reutilizables: se vinculan a varios productos co
 
 Formato de error uniforme: `{"error": {"code": "CODIGO", "message": "Texto para el usuario"}}`.
 
-| Método | Ruta                       | Acceso          | Descripción                                          |
-| ------ | -------------------------- | --------------- | ---------------------------------------------------- |
-| GET    | `/`                        | público         | Identifica el servicio.                              |
-| GET    | `/health`                  | público         | Estado de la API/SQLite y conteo de datos demo.      |
-| GET    | `/api/auth/staff`          | público         | Personal activo para elegir en el login.             |
-| POST   | `/api/auth/login`          | público         | Login con `userId` + PIN de 4 dígitos. Devuelve JWT. |
-| GET    | `/api/auth/me`             | autenticado     | Usuario de la sesión.                                |
-| GET    | `/api/menu`                | `menu:read`     | Menú agrupado por categoría con modificadores.       |
-| GET    | `/api/categories`          | `catalog:read`  | Categorías (incluye inactivas).                      |
-| POST   | `/api/categories`          | `catalog:write` | Crea una categoría.                                  |
-| PATCH  | `/api/categories/:id`      | `catalog:write` | Edita una categoría.                                 |
-| DELETE | `/api/categories/:id`      | `catalog:write` | Borra una categoría vacía.                           |
-| GET    | `/api/products`            | `catalog:read`  | Productos con sus grupos de modificadores.           |
-| POST   | `/api/products`            | `catalog:write` | Crea un producto.                                    |
-| PATCH  | `/api/products/:id`        | `catalog:write` | Edita un producto.                                   |
-| DELETE | `/api/products/:id`        | `catalog:write` | Borra un producto.                                   |
-| GET    | `/api/modifier-groups`     | `catalog:read`  | Grupos con sus opciones.                             |
-| POST   | `/api/modifier-groups`     | `catalog:write` | Crea un grupo con opciones.                          |
-| PATCH  | `/api/modifier-groups/:id` | `catalog:write` | Edita un grupo y reemplaza sus opciones.             |
-| DELETE | `/api/modifier-groups/:id` | `catalog:write` | Borra un grupo.                                      |
+| Método | Ruta                            | Acceso          | Descripción                                          |
+| ------ | ------------------------------- | --------------- | ---------------------------------------------------- |
+| GET    | `/`                             | público         | Identifica el servicio.                              |
+| GET    | `/health`                       | público         | Estado de la API/SQLite y conteo de datos demo.      |
+| GET    | `/api/auth/staff`               | público         | Personal activo para elegir en el login.             |
+| POST   | `/api/auth/login`               | público         | Login con `userId` + PIN de 4 dígitos. Devuelve JWT. |
+| GET    | `/api/auth/me`                  | autenticado     | Usuario de la sesión.                                |
+| GET    | `/api/menu`                     | `menu:read`     | Menú agrupado por categoría con modificadores.       |
+| GET    | `/api/categories`               | `catalog:read`  | Categorías (incluye inactivas).                      |
+| POST   | `/api/categories`               | `catalog:write` | Crea una categoría.                                  |
+| PATCH  | `/api/categories/:id`           | `catalog:write` | Edita una categoría.                                 |
+| DELETE | `/api/categories/:id`           | `catalog:write` | Borra una categoría vacía.                           |
+| GET    | `/api/products`                 | `catalog:read`  | Productos con sus grupos de modificadores.           |
+| POST   | `/api/products`                 | `catalog:write` | Crea un producto.                                    |
+| PATCH  | `/api/products/:id`             | `catalog:write` | Edita un producto.                                   |
+| DELETE | `/api/products/:id`             | `catalog:write` | Borra un producto.                                   |
+| GET    | `/api/modifier-groups`          | `catalog:read`  | Grupos con sus opciones.                             |
+| POST   | `/api/modifier-groups`          | `catalog:write` | Crea un grupo con opciones.                          |
+| PATCH  | `/api/modifier-groups/:id`      | `catalog:write` | Edita un grupo y reemplaza sus opciones.             |
+| DELETE | `/api/modifier-groups/:id`      | `catalog:write` | Borra un grupo.                                      |
+| GET    | `/api/tables`                   | `orders:read`   | Salón: áreas y mesas con el pedido abierto.          |
+| GET    | `/api/orders/:id`               | `orders:read`   | Pedido con ítems, comandas y totales.                |
+| POST   | `/api/orders`                   | `orders:write`  | Abre una mesa (un pedido por mesa).                  |
+| POST   | `/api/orders/:id/items`         | `orders:write`  | Agrega un ítem con modificadores y nota.             |
+| PATCH  | `/api/orders/:id/items/:itemId` | `orders:write`  | Edita cantidad o nota de un ítem pendiente.          |
+| DELETE | `/api/orders/:id/items/:itemId` | `orders:write`  | Quita un ítem pendiente.                             |
+| POST   | `/api/orders/:id/send`          | `orders:write`  | Envía los pendientes: una comanda por estación.      |
+| POST   | `/api/orders/:id/move`          | `orders:write`  | Mueve el pedido a otra mesa libre.                   |
+| POST   | `/api/orders/:id/merge`         | `orders:write`  | Une otro pedido a este y libera la mesa origen.      |
+| POST   | `/api/orders/:id/cancel`        | `orders:write`  | Cancela el pedido y libera la mesa.                  |
+| GET    | `/api/orders/frequent-products` | `orders:read`   | Productos más pedidos para el comandero.             |
 
 Las rutas privadas esperan `Authorization: Bearer <token>`. El token vence a las 12 horas y la web
 lo guarda en `localStorage` para restaurar la sesión al recargar.
@@ -220,7 +232,9 @@ CI (`.github/workflows/ci.yml`) corre lint, typecheck y tests en cada push/PR.
 - **Fase 0 — Base (completada):** monorepo, SQLite, migraciones, seed, PWA, CI.
 - **Fase 1 — Autenticación y catálogo (completada):** login con PIN, roles y permisos, ABM de
   categorías, productos y modificadores, menú del mozo y administración web.
-- **Fase 2:** salón, mesas y comandero.
+- **Fase 2 — Salón, mesas y comandero (completada):** estado de mesas en vivo, apertura de mesa,
+  carga de productos con modificadores y notas, envío de comandas por estación, mover/unir/liberar y
+  productos frecuentes.
 - **Fase 3:** pantalla de cocina (KDS) en tiempo real.
 - **Fase 4:** caja, cobros e impresión **no fiscal**.
 - **Fase 5:** stock y recetas.

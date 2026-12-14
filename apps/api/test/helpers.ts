@@ -33,6 +33,8 @@ export type DemoUserIndex = 0 | 1 | 2 | 3 | 4;
 export const OWNER = 0;
 export const MANAGER = 1;
 export const WAITER = 2;
+export const KITCHEN = 3;
+export const CASHIER = 4;
 
 export async function loginAs(app: FastifyInstance, userIndex: DemoUserIndex): Promise<string> {
   const user = DEMO_USERS[userIndex];

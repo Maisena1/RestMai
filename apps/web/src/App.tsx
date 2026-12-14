@@ -7,6 +7,8 @@ import { AdminPage } from './pages/admin/AdminPage';
 import { LoginPage } from './pages/LoginPage';
 import { MenuPage } from './pages/MenuPage';
 import { NotFoundPage } from './pages/NotFoundPage';
+import { OrderPage } from './pages/orders/OrderPage';
+import { TablesPage } from './pages/tables/TablesPage';
 
 function RequireAuth() {
   const { user, status } = useAuth();
@@ -31,7 +33,7 @@ function RequireAuth() {
 function RequireAdmin() {
   const { user } = useAuth();
   if (!user || !canManageCatalog(user.role)) {
-    return <Navigate to="/menu" replace />;
+    return <Navigate to="/tables" replace />;
   }
   return <AdminPage />;
 }
@@ -41,7 +43,9 @@ export function App() {
     <Routes>
       <Route path="/login" element={<LoginPage />} />
       <Route element={<RequireAuth />}>
-        <Route path="/" element={<Navigate to="/menu" replace />} />
+        <Route path="/" element={<Navigate to="/tables" replace />} />
+        <Route path="/tables" element={<TablesPage />} />
+        <Route path="/orders/:id" element={<OrderPage />} />
         <Route path="/menu" element={<MenuPage />} />
         <Route path="/admin" element={<RequireAdmin />} />
       </Route>

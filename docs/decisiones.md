@@ -155,3 +155,43 @@ del local.
 - Los mensajes están en español rioplatense y son aptos para mostrar directo en la UI; el `code`
   es estable para que el cliente decida qué hacer.
 - La validación con Zod devuelve 400 `VALIDATION_ERROR` con la lista de campos inválidos.
+
+## D-021 — Modelo de pedidos y comandas
+
+- Un **pedido** (`orders`) representa una mesa ocupada. El estado `open` es el único editable;
+  `closed`, `cancelled` y `merged` son finales. Un índice parcial único garantiza **un solo pedido
+  abierto por mesa** (`orders_open_table_unique`).
+- Los ítems (`order_items`) guardan el **nombre, el precio base, el precio unitario y la estación**
+  del producto como snapshot. Si mañana cambia el precio o la estación en el catálogo, el pedido
+  histórico no se altera (D-018).
+- Los modificadores elegidos se copian a `order_item_modifiers` con nombre de grupo, nombre de
+  opción y precio. El precio unitario del ítem es `precio base + suma de modificadores`; el total de
+  la mesa se calcula sumando ítems no cancelados, siempre en centavos enteros.
+- Los ítems nacen en estado `pending` y sin comanda. Editar cantidad o nota, y quitar ítems, solo se
+  permite mientras siguen pendientes. Una vez enviados quedan bloqueados (se ajustan en Fase 3 con
+  la cocina, no borrando historia).
+- **Enviar a cocina** agrupa los ítems pendientes por estación (`kitchen` / `bar`) y crea una
+  **comanda** (`tickets`) por estación, numerada por pedido (1, 2, 3…). Los ítems pasan a estado
+  `new` y quedan ligados a su comanda. El envío es idempotente en el sentido de que no hay nada
+  pendiente, devuelve 400 `NO_PENDING_ITEMS`.
+
+## D-022 — Mover, unir y liberar mesas
+
+- **Mover** reasigna el pedido y sus comandas a una mesa libre; la mesa anterior queda libre. No se
+  permite mover a la misma mesa (400 `SAME_TABLE`) ni a una ocupada (409 `TABLE_OCCUPIED`).
+- **Unir** vuelca los ítems y comandas del pedido origen al pedido destino, renumera las comandas
+  para mantener la secuencia del destino y marca el origen como `merged`. La mesa de origen queda
+  libre. Un pedido no se puede unir consigo mismo.
+- **Liberar mesa** cancela el pedido completo (ítems y comandas en `cancelled`) y libera la mesa.
+  Es la única forma de descartar un pedido en esta fase, porque todavía no existe el cobro (Fase 4).
+- Los cambios de mesa se hacen en una transacción corta; el estado `tables.status` se mantiene
+  sincronizado con el pedido abierto para que el salón se pinte sin joins costosos.
+
+## D-023 — Productos frecuentes
+
+- `GET /api/orders/frequent-products` devuelve los productos más pedidos del tenant, ordenados por
+  cantidad acumulada (solo ítems no cancelados y productos activos). Se usa como acceso rápido en el
+  comandero.
+- No es un ranking histórico complejo: con pocos datos es una consulta directa sobre
+  `order_items`. Cuando haya volumen, se puede materializar en una tabla agregada sin cambiar el
+  contrato.

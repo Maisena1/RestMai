@@ -14,6 +14,7 @@ export const tableStatusSchema = z.enum(['free', 'occupied', 'delayed', 'bill_re
 export type TableStatus = z.infer<typeof tableStatusSchema>;
 
 export const orderItemStatusSchema = z.enum([
+  'pending',
   'new',
   'preparing',
   'ready',

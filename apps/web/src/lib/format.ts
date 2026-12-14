@@ -28,3 +28,24 @@ export function parsePriceInput(value: string): number | null {
     return null;
   }
 }
+
+/** Hora local corta: "21:35". */
+export function formatTime(iso: string): string {
+  return new Intl.DateTimeFormat('es-AR', { hour: '2-digit', minute: '2-digit' }).format(
+    new Date(iso),
+  );
+}
+
+export function minutesSince(iso: string): number {
+  return Math.max(0, Math.floor((Date.now() - new Date(iso).getTime()) / 60_000));
+}
+
+/** "Hace 5 min", "Hace 1 h 12 min". */
+export function formatElapsed(iso: string): string {
+  const minutes = minutesSince(iso);
+  if (minutes < 1) return 'Recién abierta';
+  if (minutes < 60) return `Hace ${minutes} min`;
+  const hours = Math.floor(minutes / 60);
+  const rest = minutes % 60;
+  return `Hace ${hours} h${rest > 0 ? ` ${rest} min` : ''}`;
+}
