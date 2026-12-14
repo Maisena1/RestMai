@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { formatCents, type AreaWithTables, type TableWithOrder } from '@restmai/shared';
 import { ApiError, api } from '../../lib/api';
 import { formatElapsed } from '../../lib/format';
+import { subscribeRealtime } from '../../lib/realtime';
 import { Modal } from '../../components/Modal';
 import { RefreshIcon, SearchIcon, XIcon } from '../../components/icons';
 
@@ -53,6 +54,22 @@ export function TablesPage() {
       if (document.visibilityState === 'visible') void load(false);
     }, 20_000);
     return () => window.clearInterval(interval);
+  }, [load]);
+
+  useEffect(() => {
+    let timer: number | null = null;
+    const unsubscribe = subscribeRealtime((event) => {
+      if (event.type !== 'tables.updated' && event.type !== 'order.updated') return;
+      if (timer !== null) window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        timer = null;
+        void load(false);
+      }, 250);
+    });
+    return () => {
+      unsubscribe();
+      if (timer !== null) window.clearTimeout(timer);
+    };
   }, [load]);
 
   const tables = useMemo(() => areas.flatMap((area) => area.tables), [areas]);
@@ -160,6 +177,9 @@ export function TablesPage() {
           </span>
           <span className="legend-item">
             <span className="legend-dot legend-busy" aria-hidden="true" /> Ocupada
+          </span>
+          <span className="legend-item">
+            <span className="legend-dot legend-late" aria-hidden="true" /> Demorada
           </span>
         </div>
       </div>

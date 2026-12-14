@@ -19,6 +19,7 @@ import {
 import type { AppDatabase } from '../db/client';
 import {
   areas,
+  locations,
   orderItemModifiers,
   orderItems,
   orders,
@@ -119,6 +120,30 @@ function getOpenOrderSummaries(db: AppDatabase, tenantId: string): Map<string, O
   );
 }
 
+/**
+ * Mesas con alguna comanda activa que superó el tiempo objetivo del local.
+ * Se calcula al listar el salón: no hace falta un job en segundo plano.
+ */
+function getDelayedTableIds(db: AppDatabase, tenantId: string): Set<string> {
+  const rows = db
+    .select({ tableId: orders.tableId })
+    .from(tickets)
+    .innerJoin(orders, eq(orders.id, tickets.orderId))
+    .innerJoin(locations, eq(locations.id, orders.locationId))
+    .where(
+      and(
+        eq(tickets.tenantId, tenantId),
+        eq(orders.tenantId, tenantId),
+        eq(orders.status, 'open'),
+        inArray(tickets.status, ['pending', 'in_progress']),
+        sql`(julianday('now') - julianday(${tickets.sentAt})) * 24 * 60 > ${locations.prepTargetMinutes}`,
+      ),
+    )
+    .all();
+
+  return new Set(rows.map((row) => row.tableId));
+}
+
 export function listAreasWithTables(db: AppDatabase, tenantId: string): AreaWithTables[] {
   const areaRows = db
     .select()
@@ -135,6 +160,7 @@ export function listAreasWithTables(db: AppDatabase, tenantId: string): AreaWith
     .all();
 
   const summaries = getOpenOrderSummaries(db, tenantId);
+  const delayedTables = getDelayedTableIds(db, tenantId);
 
   const tablesByArea = new Map<string, TableWithOrder[]>();
   for (const table of tableRows) {
@@ -142,7 +168,9 @@ export function listAreasWithTables(db: AppDatabase, tenantId: string): AreaWith
     const status: TableStatus = openOrder
       ? table.status === 'bill_requested'
         ? 'bill_requested'
-        : 'occupied'
+        : delayedTables.has(table.id)
+          ? 'delayed'
+          : 'occupied'
       : 'free';
 
     const list = tablesByArea.get(table.areaId) ?? [];

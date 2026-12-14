@@ -3,24 +3,27 @@ import { buildApp } from '../src/app';
 import { createDatabase, migrateDatabase, type DatabaseConnection } from '../src/db/client';
 import { seedDatabase, type SeedResult } from '../src/db/seed';
 import { DEMO_USERS, userId } from '../src/db/seed-data';
+import { RealtimeHub } from '../src/realtime/hub';
 
 export interface TestContext {
   app: FastifyInstance;
   connection: DatabaseConnection;
   seed: SeedResult;
+  realtime: RealtimeHub;
   close: () => Promise<void>;
 }
 
-export function createTestContext(): TestContext {
+export function createTestContext(realtime = new RealtimeHub()): TestContext {
   const connection = createDatabase(':memory:');
   migrateDatabase(connection.db);
   const seed = seedDatabase(connection.db);
-  const app = buildApp({ connection });
+  const app = buildApp({ connection, realtime });
 
   return {
     app,
     connection,
     seed,
+    realtime,
     close: async () => {
       await app.close();
       connection.sqlite.close();

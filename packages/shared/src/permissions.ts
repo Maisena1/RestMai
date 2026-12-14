@@ -5,13 +5,35 @@ import type { UserRole } from './contracts';
  * el menú de navegación y la autorización del servidor no se contradigan.
  */
 export type Permission =
-  'catalog:read' | 'catalog:write' | 'menu:read' | 'orders:read' | 'orders:write';
+  | 'catalog:read'
+  | 'catalog:write'
+  | 'menu:read'
+  | 'orders:read'
+  | 'orders:write'
+  | 'kitchen:read'
+  | 'kitchen:write';
 
 const ROLE_PERMISSIONS: Record<UserRole, readonly Permission[]> = {
-  owner: ['catalog:read', 'catalog:write', 'menu:read', 'orders:read', 'orders:write'],
-  manager: ['catalog:read', 'catalog:write', 'menu:read', 'orders:read', 'orders:write'],
+  owner: [
+    'catalog:read',
+    'catalog:write',
+    'menu:read',
+    'orders:read',
+    'orders:write',
+    'kitchen:read',
+    'kitchen:write',
+  ],
+  manager: [
+    'catalog:read',
+    'catalog:write',
+    'menu:read',
+    'orders:read',
+    'orders:write',
+    'kitchen:read',
+    'kitchen:write',
+  ],
   waiter: ['menu:read', 'orders:read', 'orders:write'],
-  kitchen: ['menu:read', 'orders:read'],
+  kitchen: ['menu:read', 'orders:read', 'kitchen:read', 'kitchen:write'],
   cashier: ['menu:read', 'orders:read'],
 };
 
@@ -25,6 +47,14 @@ export function canManageCatalog(role: UserRole): boolean {
 
 export function canTakeOrders(role: UserRole): boolean {
   return hasPermission(role, 'orders:write');
+}
+
+export function canUseKitchen(role: UserRole): boolean {
+  return hasPermission(role, 'kitchen:write');
+}
+
+export function canViewKitchen(role: UserRole): boolean {
+  return hasPermission(role, 'kitchen:read');
 }
 
 export const ROLE_LABELS: Record<UserRole, string> = {

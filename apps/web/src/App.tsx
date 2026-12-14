@@ -1,9 +1,10 @@
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
-import { canManageCatalog } from '@restmai/shared';
+import { canManageCatalog, canViewKitchen } from '@restmai/shared';
 import { useAuth } from './auth/useAuth';
 import { AppLayout } from './components/AppLayout';
 import { Brand } from './components/Brand';
 import { AdminPage } from './pages/admin/AdminPage';
+import { KitchenPage } from './pages/kitchen/KitchenPage';
 import { LoginPage } from './pages/LoginPage';
 import { MenuPage } from './pages/MenuPage';
 import { NotFoundPage } from './pages/NotFoundPage';
@@ -38,6 +39,14 @@ function RequireAdmin() {
   return <AdminPage />;
 }
 
+function RequireKitchen() {
+  const { user } = useAuth();
+  if (!user || !canViewKitchen(user.role)) {
+    return <Navigate to="/tables" replace />;
+  }
+  return <KitchenPage />;
+}
+
 export function App() {
   return (
     <Routes>
@@ -47,6 +56,7 @@ export function App() {
         <Route path="/tables" element={<TablesPage />} />
         <Route path="/orders/:id" element={<OrderPage />} />
         <Route path="/menu" element={<MenuPage />} />
+        <Route path="/kitchen" element={<RequireKitchen />} />
         <Route path="/admin" element={<RequireAdmin />} />
       </Route>
       <Route path="*" element={<NotFoundPage />} />

@@ -195,3 +195,43 @@ del local.
 - No es un ranking histórico complejo: con pocos datos es una consulta directa sobre
   `order_items`. Cuando haya volumen, se puede materializar en una tabla agregada sin cambiar el
   contrato.
+
+## D-024 - Tiempo real con WebSocket
+
+- Canal `GET /ws?token=<JWT>`: el navegador no puede mandar headers en un WebSocket, as� que el JWT
+  viaja como query param y se valida con el mismo secreto que la API.
+- Hub en memoria, aislado por tenant. La API es un �nico proceso escritor, as� que no hace falta un
+  bus externo; si se escala a varios procesos se reemplaza por pub/sub sin cambiar el contrato.
+- Eventos: `tables.updated`, `order.updated`, `kitchen.updated` y `ticket.ready`. Son avisos: el
+  cliente refresca por HTTP. La excepci�n es `ticket.ready`, que lleva lo m�nimo para mostrar el
+  aviso sin pedir nada m�s.
+- Heartbeat ping/pong cada 30 s; la web reconecta con backoff exponencial (m�ximo 15 s).
+
+## D-025 - Pantalla de cocina (KDS)
+
+- `GET /api/kitchen/board?station=kitchen|bar` lista las comandas `pending`, `in_progress` y `ready`
+  de pedidos abiertos, ordenadas por hora de env�o.
+- Las acciones son a nivel comanda: `POST /api/tickets/:id/start` pasa los �tems `new` a `preparing`
+  y la comanda a `in_progress`; `POST /api/tickets/:id/ready` pasa los �tems activos a `ready` y la
+  comanda a `ready` con `ready_at`.
+- Son idempotentes: repetir una acci�n no duplica avisos ni falla. Empezar una comanda ya lista
+  devuelve 409 `TICKET_ALREADY_READY`.
+- Las comandas listas quedan visibles hasta que el pedido se cierra o cancela; la pantalla permite
+  ocultarlas.
+
+## D-026 - Objetivo de preparaci�n y mesas demoradas
+
+- `locations.prep_target_minutes` (default 15) se edita con `PATCH /api/settings` (permiso
+  `catalog:write`). Aplica a todo el local: por ahora no hay objetivo por estaci�n ni por producto.
+- La demora se deriva al leer: una mesa con alguna comanda `pending`/`in_progress` que super� el
+  objetivo se muestra `delayed` en el sal�n. No hay job en segundo plano ni se persiste el estado.
+- Permisos nuevos: `kitchen:read` y `kitchen:write`. Owner, manager, cocina y caja pueden leer;
+  owner, manager y cocina operan. El mozo no opera la cocina: recibe el aviso.
+
+## D-027 - Aviso de comanda lista
+
+- Cuando cocina o barra marca una comanda lista se emite `ticket.ready` con mesa, n�mero, estaci�n e
+  �tems. La web muestra un toast global a los roles que toman pedidos (`canTakeOrders`) con enlace
+  al pedido.
+- No se persiste una bandeja de notificaciones: si el mozo no est� conectado, ve el estado `ready`
+  al abrir el pedido. Una bandeja persistente puede sumarse sin cambiar el modelo.

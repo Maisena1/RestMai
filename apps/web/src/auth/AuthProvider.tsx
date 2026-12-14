@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from 'react';
 import type { AuthUser } from '@restmai/shared';
 import { api, getAuthToken, setAuthToken } from '../lib/api';
+import { startRealtime, stopRealtime } from '../lib/realtime';
 import { AuthContext, type AuthContextValue } from './AuthContext';
 
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -36,6 +37,17 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     window.addEventListener('restmai:unauthorized', onUnauthorized);
     return () => window.removeEventListener('restmai:unauthorized', onUnauthorized);
   }, []);
+
+  // Mientras haya sesión, la app mantiene el canal de eventos del local.
+  useEffect(() => {
+    if (!user) {
+      stopRealtime();
+      return;
+    }
+    const token = getAuthToken();
+    if (token) startRealtime(token);
+    return () => stopRealtime();
+  }, [user]);
 
   const login = useCallback(async (userId: string, pin: string) => {
     const result = await api.auth.login(userId, pin);

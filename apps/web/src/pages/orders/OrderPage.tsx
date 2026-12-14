@@ -14,6 +14,7 @@ import {
 import { ApiError, api } from '../../lib/api';
 import { useAuth } from '../../auth/useAuth';
 import { formatElapsed, formatTime } from '../../lib/format';
+import { subscribeRealtime } from '../../lib/realtime';
 import { Modal } from '../../components/Modal';
 import { AlertIcon, ChevronLeftIcon, RefreshIcon, SlidersIcon } from '../../components/icons';
 import { OrderItemsList } from './OrderItemsList';
@@ -73,6 +74,23 @@ export function OrderPage() {
   useEffect(() => {
     void loadOrder(true);
   }, [loadOrder]);
+
+  // Cuando cocina cambia el estado de una comanda, el pedido se refresca solo.
+  useEffect(() => {
+    let timer: number | null = null;
+    const unsubscribe = subscribeRealtime((event) => {
+      if (event.type !== 'order.updated' || event.orderId !== id) return;
+      if (timer !== null) window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        timer = null;
+        void loadOrder(false);
+      }, 200);
+    });
+    return () => {
+      unsubscribe();
+      if (timer !== null) window.clearTimeout(timer);
+    };
+  }, [id, loadOrder]);
 
   useEffect(() => {
     let active = true;

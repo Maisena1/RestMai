@@ -4,5 +4,6 @@ export * from './payments';
 export * from './contracts';
 export * from './catalog';
 export * from './orders';
+export * from './kitchen';
 export * from './permissions';
 export * from './ids';

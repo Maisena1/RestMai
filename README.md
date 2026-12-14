@@ -4,10 +4,10 @@ Sistema de gestión para restaurantes, bares y cafeterías: pedidos por mesa, co
 barra, cobros, control de stock y dashboard del dueño. Funciona sin internet y sincroniza al
 volver la conexión.
 
-> **Estado: Fase 2 completada.** Login con PIN y roles, catálogo administrable, salón con estado de
-> mesas en vivo, comandero con modificadores y notas, y comandas separadas por cocina y barra.
-> Mover, unir y liberar mesas. La pantalla de cocina en tiempo real llega en la Fase 3; la
-> impresión, en la Fase 4.
+> **Estado: Fase 3 completada.** Login con PIN y roles, catálogo administrable, salón con estado de
+> mesas en vivo, comandero con modificadores y notas, comandas separadas por cocina y barra, y
+> pantalla de cocina (KDS) en tiempo real con aviso al mozo cuando la comanda está lista. La
+> impresión no fiscal llega en la Fase 4.
 
 ## Stack
 
@@ -194,6 +194,12 @@ Formato de error uniforme: `{"error": {"code": "CODIGO", "message": "Texto para 
 | POST   | `/api/orders/:id/merge`         | `orders:write`  | Une otro pedido a este y libera la mesa origen.      |
 | POST   | `/api/orders/:id/cancel`        | `orders:write`  | Cancela el pedido y libera la mesa.                  |
 | GET    | `/api/orders/frequent-products` | `orders:read`   | Productos más pedidos para el comandero.             |
+| GET    | `/api/kitchen/board`            | `kitchen:read`  | Comandas de cocina o barra con ítems y demoras.      |
+| POST   | `/api/tickets/:id/start`        | `kitchen:write` | Toma la comanda: ítems nuevos a "en preparación".    |
+| POST   | `/api/tickets/:id/ready`        | `kitchen:write` | Marca la comanda lista y avisa al mozo.              |
+| GET    | `/api/settings`                 | autenticado     | Ajustes del local (objetivo de preparación).         |
+| PATCH  | `/api/settings`                 | `catalog:write` | Edita el objetivo de preparación en minutos.         |
+| WS     | `/ws?token=<JWT>`               | autenticado     | Eventos en vivo del local (mesas, pedidos, cocina).  |
 
 Las rutas privadas esperan `Authorization: Bearer <token>`. El token vence a las 12 horas y la web
 lo guarda en `localStorage` para restaurar la sesión al recargar.
@@ -235,7 +241,9 @@ CI (`.github/workflows/ci.yml`) corre lint, typecheck y tests en cada push/PR.
 - **Fase 2 — Salón, mesas y comandero (completada):** estado de mesas en vivo, apertura de mesa,
   carga de productos con modificadores y notas, envío de comandas por estación, mover/unir/liberar y
   productos frecuentes.
-- **Fase 3:** pantalla de cocina (KDS) en tiempo real.
+- **Fase 3 - Pantalla de cocina en tiempo real (completada):** KDS por estación (cocina/barra) con
+  cronómetros y demoras, toma y fin de comanda, WebSocket con eventos del local, aviso al mozo y
+  objetivo de preparación configurable.
 - **Fase 4:** caja, cobros e impresión **no fiscal**.
 - **Fase 5:** stock y recetas.
 - **Fase 6:** modo offline y sincronización.

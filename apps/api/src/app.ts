@@ -8,17 +8,25 @@ import type { DatabaseConnection } from './db/client';
 import { HttpError, type ApiErrorPayload } from './lib/errors';
 import { authRoutes } from './routes/auth.routes';
 import { catalogRoutes } from './routes/catalog.routes';
+import { kitchenRoutes } from './routes/kitchen.routes';
 import { ordersRoutes } from './routes/orders.routes';
+import { RealtimeHub } from './realtime/hub';
+import { realtimeRoutes } from './realtime/routes';
 
 export interface BuildAppOptions {
   connection: DatabaseConnection;
   logger?: boolean;
+  realtime?: RealtimeHub;
 }
 
 /**
  * Construye la app Fastify sin abrir puertos, para poder testearla con inject().
  */
-export function buildApp({ connection, logger = false }: BuildAppOptions): FastifyInstance {
+export function buildApp({
+  connection,
+  logger = false,
+  realtime = new RealtimeHub(),
+}: BuildAppOptions): FastifyInstance {
   const app = Fastify({
     logger,
   });
@@ -26,6 +34,7 @@ export function buildApp({ connection, logger = false }: BuildAppOptions): Fasti
   // En local la web corre en otro puerto (Vite). En producción se restringe.
   app.register(cors, { origin: true });
   app.register(jwt, { secret: config.jwtSecret });
+  app.register(realtimeRoutes(realtime));
 
   app.setErrorHandler((error, request, reply) => {
     if (error instanceof HttpError) {
@@ -64,7 +73,8 @@ export function buildApp({ connection, logger = false }: BuildAppOptions): Fasti
 
   app.register(authRoutes(connection.db), { prefix: '/api/auth' });
   app.register(catalogRoutes(connection.db), { prefix: '/api' });
-  app.register(ordersRoutes(connection.db), { prefix: '/api' });
+  app.register(ordersRoutes(connection.db, realtime), { prefix: '/api' });
+  app.register(kitchenRoutes(connection.db, realtime), { prefix: '/api' });
 
   app.get('/health', async (_request, reply: FastifyReply) => {
     const { sqlite } = connection;

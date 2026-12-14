@@ -23,8 +23,10 @@ import {
   sendOrderItems,
   updateOrderItem,
 } from '../repositories/orders.repo';
+import type { RealtimeHub } from '../realtime/hub';
+import { broadcastKitchenUpdated, broadcastOrderUpdated } from '../realtime/broadcast';
 
-export function ordersRoutes(db: AppDatabase) {
+export function ordersRoutes(db: AppDatabase, hub: RealtimeHub) {
   return async function plugin(app: FastifyInstance): Promise<void> {
     const canRead = requirePermission('orders:read');
     const canWrite = requirePermission('orders:write');
@@ -52,46 +54,62 @@ export function ordersRoutes(db: AppDatabase) {
     app.post('/orders', { preHandler: canWrite }, async (request, reply) => {
       const input = parseWith(openOrderSchema, request.body);
       const order = openTableOrder(db, request.user.tenantId, input, request.user.sub);
+      broadcastOrderUpdated(hub, request.user.tenantId, order.id);
       return reply.code(201).send(order);
     });
 
     app.post('/orders/:id/items', { preHandler: canWrite }, async (request) => {
       const id = parseIdParam(request.params);
       const input = parseWith(addOrderItemSchema, request.body);
-      return addItemToOrder(db, request.user.tenantId, id, input, request.user.sub);
+      const order = addItemToOrder(db, request.user.tenantId, id, input, request.user.sub);
+      broadcastOrderUpdated(hub, request.user.tenantId, order.id);
+      return order;
     });
 
     app.patch('/orders/:id/items/:itemId', { preHandler: canWrite }, async (request) => {
       const params = parseWith(orderItemParamsSchema, request.params);
       const input = parseWith(updateOrderItemSchema, request.body);
-      return updateOrderItem(db, request.user.tenantId, params.id, params.itemId, input);
+      const order = updateOrderItem(db, request.user.tenantId, params.id, params.itemId, input);
+      broadcastOrderUpdated(hub, request.user.tenantId, order.id);
+      return order;
     });
 
     app.delete('/orders/:id/items/:itemId', { preHandler: canWrite }, async (request) => {
       const params = parseWith(orderItemParamsSchema, request.params);
-      return removeOrderItem(db, request.user.tenantId, params.id, params.itemId);
+      const order = removeOrderItem(db, request.user.tenantId, params.id, params.itemId);
+      broadcastOrderUpdated(hub, request.user.tenantId, order.id);
+      return order;
     });
 
     app.post('/orders/:id/send', { preHandler: canWrite }, async (request) => {
       const id = parseIdParam(request.params);
-      return sendOrderItems(db, request.user.tenantId, id, request.user.sub);
+      const order = sendOrderItems(db, request.user.tenantId, id, request.user.sub);
+      broadcastKitchenUpdated(hub, request.user.tenantId);
+      broadcastOrderUpdated(hub, request.user.tenantId, order.id);
+      return order;
     });
 
     app.post('/orders/:id/move', { preHandler: canWrite }, async (request) => {
       const id = parseIdParam(request.params);
       const input = parseWith(moveOrderSchema, request.body);
-      return moveOrder(db, request.user.tenantId, id, input);
+      const order = moveOrder(db, request.user.tenantId, id, input);
+      broadcastOrderUpdated(hub, request.user.tenantId, order.id);
+      return order;
     });
 
     app.post('/orders/:id/merge', { preHandler: canWrite }, async (request) => {
       const id = parseIdParam(request.params);
       const input = parseWith(mergeOrdersSchema, request.body);
-      return mergeOrders(db, request.user.tenantId, id, input);
+      const order = mergeOrders(db, request.user.tenantId, id, input);
+      broadcastOrderUpdated(hub, request.user.tenantId, order.id);
+      broadcastOrderUpdated(hub, request.user.tenantId, input.sourceOrderId);
+      return order;
     });
 
     app.post('/orders/:id/cancel', { preHandler: canWrite }, async (request, reply) => {
       const id = parseIdParam(request.params);
       cancelOrder(db, request.user.tenantId, id);
+      broadcastOrderUpdated(hub, request.user.tenantId, id);
       return reply.code(204).send();
     });
   };

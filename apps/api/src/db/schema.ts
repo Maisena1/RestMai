@@ -50,6 +50,8 @@ export const locations = sqliteTable(
     name: text('name').notNull(),
     address: text('address'),
     timezone: text('timezone').notNull().default('America/Argentina/Buenos_Aires'),
+    /** Minutos objetivo para preparar una comanda antes de marcarla demorada. */
+    prepTargetMinutes: integer('prep_target_minutes').notNull().default(15),
     createdAt: createdAt(),
   },
   (table) => [index('locations_tenant_idx').on(table.tenantId)],
@@ -311,6 +313,8 @@ export const tickets = sqliteTable(
     sentAt: text('sent_at')
       .notNull()
       .default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`),
+    /** Se completa cuando cocina/barra marca la comanda como lista. */
+    readyAt: text('ready_at'),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },

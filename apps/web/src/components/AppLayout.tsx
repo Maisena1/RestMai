@@ -1,8 +1,9 @@
 import { NavLink, Outlet } from 'react-router-dom';
-import { ROLE_LABELS, canManageCatalog } from '@restmai/shared';
+import { ROLE_LABELS, canManageCatalog, canViewKitchen } from '@restmai/shared';
 import { useAuth } from '../auth/useAuth';
 import { Brand } from '../components/Brand';
-import { BookIcon, LogoutIcon, SlidersIcon, TableIcon } from '../components/icons';
+import { BookIcon, FlameIcon, LogoutIcon, SlidersIcon, TableIcon } from '../components/icons';
+import { ReadyNotifications } from '../components/ReadyNotifications';
 import { initials } from '../lib/format';
 
 export function AppLayout() {
@@ -10,6 +11,7 @@ export function AppLayout() {
   if (!user) return null;
 
   const isAdmin = canManageCatalog(user.role);
+  const isKitchen = canViewKitchen(user.role);
 
   return (
     <div className="app-shell">
@@ -30,6 +32,15 @@ export function AppLayout() {
             <BookIcon size={20} />
             <span>Menú</span>
           </NavLink>
+          {isKitchen && (
+            <NavLink
+              to="/kitchen"
+              className={({ isActive }) => `nav-link ${isActive ? 'is-active' : ''}`}
+            >
+              <FlameIcon size={20} />
+              <span>Cocina</span>
+            </NavLink>
+          )}
           {isAdmin && (
             <NavLink
               to="/admin"
@@ -58,8 +69,10 @@ export function AppLayout() {
         <Outlet />
       </main>
 
+      <ReadyNotifications />
+
       <footer className="app-footer">
-        <span>RestMai · Fase 2</span>
+        <span>RestMai · Fase 3</span>
         <span className="footer-sep">·</span>
         <span>Hecho para gastronomía argentina</span>
       </footer>

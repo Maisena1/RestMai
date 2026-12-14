@@ -6,6 +6,9 @@ import type {
   CategoryInput,
   CategoryUpdate,
   FrequentProduct,
+  KitchenBoard,
+  KitchenTicket,
+  LocationSettings,
   LoginResult,
   MenuCategory,
   ModifierGroup,
@@ -16,6 +19,7 @@ import type {
   ProductInput,
   ProductUpdate,
   StaffMember,
+  Station,
   UpdateOrderItemInput,
 } from '@restmai/shared';
 
@@ -157,6 +161,21 @@ export const api = {
     cancel: (orderId: string) => request<void>(`/orders/${orderId}/cancel`, { method: 'POST' }),
     frequentProducts: (limit = 8) =>
       request<FrequentProduct[]>(`/orders/frequent-products?limit=${limit}`),
+  },
+  kitchen: {
+    board: (station: Station) => request<KitchenBoard>(`/kitchen/board?station=${station}`),
+    start: (ticketId: string) =>
+      request<KitchenTicket>(`/tickets/${ticketId}/start`, { method: 'POST' }),
+    ready: (ticketId: string) =>
+      request<KitchenTicket>(`/tickets/${ticketId}/ready`, { method: 'POST' }),
+  },
+  settings: {
+    get: () => request<LocationSettings>('/settings'),
+    update: (prepTargetMinutes: number) =>
+      request<LocationSettings>('/settings', {
+        method: 'PATCH',
+        body: { prepTargetMinutes },
+      }),
   },
   categories: {
     list: () => request<Category[]>('/categories'),
