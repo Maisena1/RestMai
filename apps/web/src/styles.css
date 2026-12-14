@@ -4731,3 +4731,62 @@ textarea::placeholder {
   font-size: 0.7rem;
   color: var(--muted);
 }
+
+/* ---------- Indicador offline (Fase 6) ---------- */
+
+.offline-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  font-size: 0.68rem;
+  font-weight: 650;
+  white-space: nowrap;
+}
+
+.offline-chip strong {
+  font-size: 0.64rem;
+  padding: 1px 6px;
+  border-radius: 999px;
+  background: var(--bg-deep);
+}
+
+.offline-chip .status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--green);
+}
+
+.offline-chip.is-offline {
+  border-color: rgba(180, 35, 24, 0.35);
+  background: var(--red-soft);
+  color: var(--red);
+}
+
+.offline-chip.is-offline .status-dot {
+  background: var(--red);
+}
+
+.offline-chip.is-pending {
+  border-color: rgba(201, 146, 33, 0.4);
+  background: var(--amber-soft);
+  color: var(--amber);
+}
+
+.offline-chip.is-pending .status-dot {
+  background: var(--amber);
+}
+
+.offline-chip.is-syncing .status-dot {
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+@media (max-width: 720px) {
+  .offline-chip span:not(.status-dot) {
+    display: none;
+  }
+}

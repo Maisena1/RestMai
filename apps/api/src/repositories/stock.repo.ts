@@ -282,7 +282,7 @@ export function listStockMovements(
     .where(
       and(eq(stockMovements.tenantId, tenantId), eq(stockMovements.ingredientId, ingredientId)),
     )
-    .orderBy(desc(stockMovements.createdAt))
+    .orderBy(desc(stockMovements.createdAt), desc(sql`stock_movements.rowid`))
     .limit(limit)
     .all();
 

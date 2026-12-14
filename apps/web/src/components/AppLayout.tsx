@@ -18,6 +18,7 @@ import {
   TableIcon,
 } from '../components/icons';
 import { ReadyNotifications } from '../components/ReadyNotifications';
+import { OfflineIndicator } from '../components/OfflineIndicator';
 import { initials } from '../lib/format';
 
 export function AppLayout() {
@@ -86,6 +87,7 @@ export function AppLayout() {
           )}
         </nav>
         <div className="session">
+          <OfflineIndicator />
           <span className="avatar avatar-sm" aria-hidden="true">
             {initials(user.name)}
           </span>
@@ -106,7 +108,7 @@ export function AppLayout() {
       <ReadyNotifications />
 
       <footer className="app-footer">
-        <span>RestMai · Fase 5</span>
+        <span>RestMai · Fase 6</span>
         <span className="footer-sep">·</span>
         <span>Hecho para gastronomía argentina</span>
       </footer>

@@ -309,3 +309,37 @@ del local.
 
 - `stock:read` y `stock:write`: dueño y encargado. Cocina y caja pueden leer el stock; el mozo no
   accede. La receta se edita desde la pantalla de Stock, no desde el catálogo.
+
+## D-038 - Idempotencia de la cola offline
+
+- Cada escritura del cliente lleva `Idempotency-Key: <operation_id>` (UUID generado en el navegador).
+- La API guarda la clave por tenant en `idempotency_keys` junto con el estado y el cuerpo de la
+  respuesta exitosa. Un reenvío con la misma clave devuelve exactamente la misma respuesta sin
+  volver a ejecutar el trabajo.
+- Si la operación falla (4xx/5xx) se libera la clave para poder corregir y reintentar. Una reserva
+  sin respuesta de más de 60 s se considera abandonada.
+
+## D-039 - Outbox en IndexedDB con Dexie
+
+- Toda escritura que no llega al servidor se guarda en la cola `outbox` de IndexedDB, en orden de
+  creación, con `operationId`, método, ruta, cuerpo y etiqueta.
+- Se reintenta al volver la conexión y cada 30 s mientras haya pendientes. Un rechazo del servidor
+  (4xx no reintentable) queda marcado como error y no se reintenta solo; los 5xx y los fallos de red
+  sí.
+- Las lecturas exitosas se guardan como snapshots por ruta: si la API no responde, la pantalla usa
+  el último dato conocido (por ejemplo, la sesión del usuario o el menú).
+
+## D-040 - Resolución de conflictos
+
+- Cobros y caja: el servidor gana. El reenvío de un pago o cierre devuelve la respuesta original; sin
+  la clave, el servidor responde 409 si la operación ya no aplica.
+- Pedidos: se mergean por ítem porque las operaciones (agregar, editar, quitar) son aditivas sobre
+  el mismo pedido; los dos mozos ven sus aportes.
+- Limitación de esta fase: abrir una mesa nueva requiere conexión, porque el ID del pedido nace en
+  el servidor. A mitad de un pedido, todo se puede seguir cargando offline.
+
+## D-041 - Caché de la PWA
+
+- El service worker precachea el shell de la app (HTML, JS, CSS, íconos). Los datos de la API se
+  cachean en IndexedDB y no en el service worker, para no servir respuestas viejas de escrituras.
+- El indicador de la barra muestra "Sin conexión", "N en cola" o "Sincronizando…" según el estado.

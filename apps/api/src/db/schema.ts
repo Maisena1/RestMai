@@ -559,6 +559,35 @@ export const stockMovements = sqliteTable(
   ],
 );
 
+/* ------------------------------------------------------------------ */
+/* Idempotencia de operaciones offline (Fase 6)                       */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Registro de operaciones enviadas desde la cola offline. La clave la genera
+ * el cliente (operation_id) y el servidor guarda la respuesta para devolverla
+ * tal cual si el mismo trabajo se reenvía.
+ */
+export const idempotencyKeys = sqliteTable(
+  'idempotency_keys',
+  {
+    tenantId: text('tenant_id')
+      .notNull()
+      .references(() => tenants.id, { onDelete: 'cascade' }),
+    key: text('key').notNull(),
+    userId: text('user_id').references(() => users.id, { onDelete: 'set null' }),
+    method: text('method').notNull(),
+    path: text('path').notNull(),
+    statusCode: integer('status_code'),
+    responseBody: text('response_body'),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.tenantId, table.key] }),
+    index('idempotency_keys_created_idx').on(table.createdAt),
+  ],
+);
+
 export type Tenant = typeof tenants.$inferSelect;
 export type Location = typeof locations.$inferSelect;
 export type Category = typeof categories.$inferSelect;

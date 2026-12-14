@@ -4,11 +4,10 @@ Sistema de gestión para restaurantes, bares y cafeterías: pedidos por mesa, co
 barra, cobros, control de stock y dashboard del dueño. Funciona sin internet y sincroniza al
 volver la conexión.
 
-> **Estado: Fase 5 completada.** Login con PIN, catálogo, salón, comandero, cocina en tiempo real,
-> cobros mixtos con propina, división de cuenta, caja con arqueo y comprobante no fiscal PDF. Ahora
-> también stock e insumos con recetas: al cobrar una mesa se descuentan los insumos, hay compras,
-> ajustes, conteos y mermas, y alertas de reposición. La impresión térmica y el modo offline llegan
-> en las próximas fases.
+> **Estado: Fase 6 completada.** Login con PIN, catálogo, salón, comandero, cocina en tiempo real,
+> cobros mixtos, caja con arqueo, comprobante no fiscal PDF y stock con recetas. La app ahora
+> funciona también sin conexión: las escrituras se encolan en IndexedDB y se sincronizan al
+> reconectar sin duplicados (idempotencia por operación), con indicador de estado en pantalla.
 
 ## Stack
 
@@ -267,7 +266,9 @@ CI (`.github/workflows/ci.yml`) corre lint, typecheck y tests en cada push/PR.
 - **Fase 5 - Stock y recetas (completada):** ABM de insumos con unidad y mínimo, recetas por
   producto, descuento automático al cobrar, compras/ajustes/conteos/mermas y alerta de reposición
   según ventas de los últimos 14 días.
-- **Fase 6:** modo offline y sincronización.
+- **Fase 6 - Modo offline y sincronización (completada):** cola de escrituras en IndexedDB con
+  Dexie, caché de lecturas, idempotencia en la API por `operation_id`, reintento al reconectar e
+  indicador de estado (sin conexión / pendientes / sincronizando).
 - **Fase 7:** dashboard del dueño.
 - **Fase 8:** endurecimiento y despliegue.
 

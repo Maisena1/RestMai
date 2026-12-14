@@ -6,6 +6,7 @@ import type { HealthResponse } from '@restmai/shared';
 import { APP_VERSION, config } from './config';
 import type { DatabaseConnection } from './db/client';
 import { HttpError, type ApiErrorPayload } from './lib/errors';
+import { registerIdempotency } from './lib/idempotency';
 import { authRoutes } from './routes/auth.routes';
 import { billingRoutes } from './routes/billing.routes';
 import { catalogRoutes } from './routes/catalog.routes';
@@ -36,6 +37,7 @@ export function buildApp({
   // En local la web corre en otro puerto (Vite). En producción se restringe.
   app.register(cors, { origin: true });
   app.register(jwt, { secret: config.jwtSecret });
+  registerIdempotency(app, connection.db);
   app.register(realtimeRoutes(realtime));
 
   app.setErrorHandler((error, request, reply) => {

@@ -33,6 +33,9 @@ import type {
   UpdateOrderItemInput,
 } from '@restmai/shared';
 
+import { createId } from '@restmai/shared';
+import { enqueueOperation, readSnapshot, saveSnapshot } from './offline';
+
 const TOKEN_KEY = 'restmai.token';
 const API_BASE = import.meta.env.VITE_API_URL?.replace(/\/$/, '') ?? '';
 
@@ -78,13 +81,21 @@ interface RequestOptions {
   method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   body?: unknown;
   auth?: boolean;
+  /** Texto corto para mostrar en la cola offline. */
+  label?: string;
 }
 
 async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const { method = 'GET', body, auth = true } = options;
+  const { method = 'GET', body, auth = true, label } = options;
+  const isMutation = method !== 'GET';
+  // La clave de idempotencia viaja siempre en escrituras: si se corta la red
+  // después de que el servidor procesó, el reintento recibe la misma respuesta.
+  const operationId = isMutation ? createId() : null;
+
   const headers: Record<string, string> = { accept: 'application/json' };
   if (body !== undefined) headers['content-type'] = 'application/json';
   if (auth && authToken) headers.authorization = `Bearer ${authToken}`;
+  if (operationId) headers['idempotency-key'] = operationId;
 
   let response: Response;
   try {
@@ -95,6 +106,32 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
       signal: AbortSignal.timeout(12_000),
     });
   } catch (error) {
+    if (isMutation && operationId) {
+      try {
+        await enqueueOperation({
+          operationId,
+          method,
+          path,
+          body,
+          label: label ?? `${method} ${path}`,
+        });
+      } catch {
+        // Sin IndexedDB no hay cola: se informa el error de red normal.
+      }
+      throw new ApiError(
+        0,
+        'OFFLINE_QUEUED',
+        'Sin conexión: la operación quedó en cola y se enviará al reconectar',
+      );
+    }
+
+    try {
+      const cached = await readSnapshot<T>(path);
+      if (cached !== null) return cached;
+    } catch {
+      // Sin cache disponible se sigue con el error de red.
+    }
+
     if (error instanceof DOMException && error.name === 'TimeoutError') {
       throw new ApiError(0, 'TIMEOUT', 'La API tardó demasiado en responder');
     }
@@ -125,6 +162,14 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
       errorBody.error?.message ?? 'Ocurrió un error inesperado',
       errorBody.error?.details,
     );
+  }
+
+  if (!isMutation) {
+    try {
+      await saveSnapshot(path, payload);
+    } catch {
+      // Sin IndexedDB igual funciona online.
+    }
   }
 
   return payload as T;

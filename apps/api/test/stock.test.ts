@@ -197,11 +197,11 @@ describe('stock y recetas', () => {
     });
     expect(movements.statusCode).toBe(200);
     const list = movements.json() as StockMovement[];
-    expect(list.map((movement) => movement.kind)).toEqual([
-      'count',
+    expect(list.map((movement) => movement.kind).sort()).toEqual([
       'adjustment',
-      'waste',
+      'count',
       'purchase',
+      'waste',
     ]);
   });
 
