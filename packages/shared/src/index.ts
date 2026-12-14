@@ -7,5 +7,6 @@ export * from './orders';
 export * from './kitchen';
 export * from './billing';
 export * from './stock';
+export * from './dashboard';
 export * from './permissions';
 export * from './ids';

@@ -3,6 +3,7 @@ import {
   ROLE_LABELS,
   canManageCatalog,
   canViewCash,
+  canViewDashboard,
   canViewKitchen,
   canViewStock,
 } from '@restmai/shared';
@@ -12,6 +13,7 @@ import {
   BookIcon,
   BoxIcon,
   CashIcon,
+  ChartIcon,
   FlameIcon,
   LogoutIcon,
   SlidersIcon,
@@ -29,6 +31,7 @@ export function AppLayout() {
   const isKitchen = canViewKitchen(user.role);
   const isCash = canViewCash(user.role);
   const isStock = canViewStock(user.role);
+  const isDashboard = canViewDashboard(user.role);
 
   return (
     <div className="app-shell">
@@ -76,6 +79,15 @@ export function AppLayout() {
               <span>Stock</span>
             </NavLink>
           )}
+          {isDashboard && (
+            <NavLink
+              to="/dashboard"
+              className={({ isActive }) => `nav-link ${isActive ? 'is-active' : ''}`}
+            >
+              <ChartIcon size={20} />
+              <span>Panel</span>
+            </NavLink>
+          )}
           {isAdmin && (
             <NavLink
               to="/admin"
@@ -108,7 +120,7 @@ export function AppLayout() {
       <ReadyNotifications />
 
       <footer className="app-footer">
-        <span>RestMai · Fase 6</span>
+        <span>RestMai · Fase 7</span>
         <span className="footer-sep">·</span>
         <span>Hecho para gastronomía argentina</span>
       </footer>

@@ -1,12 +1,19 @@
 import { Navigate, Route, Routes, useLocation } from 'react-router-dom';
 import { useEffect } from 'react';
-import { canManageCatalog, canViewCash, canViewKitchen, canViewStock } from '@restmai/shared';
+import {
+  canManageCatalog,
+  canViewCash,
+  canViewDashboard,
+  canViewKitchen,
+  canViewStock,
+} from '@restmai/shared';
 import { useAuth } from './auth/useAuth';
 import { AppLayout } from './components/AppLayout';
 import { Brand } from './components/Brand';
 import { startOfflineSync } from './lib/offline';
 import { AdminPage } from './pages/admin/AdminPage';
 import { CashPage } from './pages/cash/CashPage';
+import { DashboardPage } from './pages/dashboard/DashboardPage';
 import { KitchenPage } from './pages/kitchen/KitchenPage';
 import { LoginPage } from './pages/LoginPage';
 import { MenuPage } from './pages/MenuPage';
@@ -67,6 +74,14 @@ function RequireStock() {
   return <StockPage />;
 }
 
+function RequireDashboard() {
+  const { user } = useAuth();
+  if (!user || !canViewDashboard(user.role)) {
+    return <Navigate to="/tables" replace />;
+  }
+  return <DashboardPage />;
+}
+
 export function App() {
   // La cola offline vive fuera de las pantallas: se sincroniza al reconectar.
   useEffect(() => startOfflineSync(), []);
@@ -82,6 +97,7 @@ export function App() {
         <Route path="/kitchen" element={<RequireKitchen />} />
         <Route path="/cash" element={<RequireCash />} />
         <Route path="/stock" element={<RequireStock />} />
+        <Route path="/dashboard" element={<RequireDashboard />} />
         <Route path="/admin" element={<RequireAdmin />} />
       </Route>
       <Route path="*" element={<NotFoundPage />} />

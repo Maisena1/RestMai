@@ -7,6 +7,7 @@ import type {
   Category,
   CategoryInput,
   CategoryUpdate,
+  DashboardSummary,
   FrequentProduct,
   Ingredient,
   IngredientInput,
@@ -257,6 +258,12 @@ export const api = {
     get: (productId: string) => request<Recipe>(`/products/${productId}/recipe`),
     save: (productId: string, input: RecipeInput) =>
       request<Recipe>(`/products/${productId}/recipe`, { method: 'PUT', body: input }),
+  },
+  dashboard: {
+    get: (from: string, to: string, tzOffsetMinutes: number) =>
+      request<DashboardSummary>(
+        `/dashboard?from=${encodeURIComponent(from)}&to=${encodeURIComponent(to)}&tzOffsetMinutes=${tzOffsetMinutes}`,
+      ),
   },
   kitchen: {
     board: (station: Station) => request<KitchenBoard>(`/kitchen/board?station=${station}`),

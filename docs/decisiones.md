@@ -343,3 +343,32 @@ del local.
 - El service worker precachea el shell de la app (HTML, JS, CSS, íconos). Los datos de la API se
   cachean en IndexedDB y no en el service worker, para no servir respuestas viejas de escrituras.
 - El indicador de la barra muestra "Sin conexión", "N en cola" o "Sincronizando…" según el estado.
+
+## D-042 - Rango del dashboard
+
+- El navegador calcula el día local y manda `from`, `to` (ISO UTC) y `tzOffsetMinutes`. El servidor
+  agrega pagos por `paid_at` y pedidos cerrados por `closed_at`.
+- Las ventas del panel son la suma de pagos, así que coinciden con la caja. Los tickets son pedidos
+  distintos con pagos; el ticket promedio es ventas / tickets (redondeado al centavo).
+- La ocupación de mesas es del momento actual, no del rango.
+
+## D-043 - Métricas del dashboard
+
+- Ventas por hora: 24 buckets en la hora local del navegador que pidió el resumen.
+- Comparación: mismos `from`/`to` corridos 7 días, con variación porcentual de un decimal (o null si
+  no hubo ventas comparables).
+- Tiempo promedio de cocina: `ready_at - sent_at` de las comandas enviadas en el rango y ya listas.
+- Más vendidos: ítems no cancelados de pedidos cerrados en el rango, por cantidad.
+
+## D-044 - Alertas del dashboard
+
+- Stock bajo: misma regla y sugerencia que la pantalla de Stock.
+- Mesas demoradas: comandas `pending`/`in_progress` de pedidos abiertos que superaron el objetivo
+  del local (la misma regla que pinta el salón).
+- Merma anómala: en 7 días la merma supera el 15% de lo consumido (ventas + merma) del insumo.
+- Diferencias de caja: sesiones cerradas en 7 días con diferencia distinta de cero.
+
+## D-045 - Permiso del panel
+
+- `dashboard:read` solo para dueño y encargado. El resto de los roles entra al salón o a su
+  pantalla habitual.

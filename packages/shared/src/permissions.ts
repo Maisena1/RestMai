@@ -17,7 +17,8 @@ export type Permission =
   | 'cash:read'
   | 'cash:write'
   | 'stock:read'
-  | 'stock:write';
+  | 'stock:write'
+  | 'dashboard:read';
 
 const ROLE_PERMISSIONS: Record<UserRole, readonly Permission[]> = {
   owner: [
@@ -34,6 +35,7 @@ const ROLE_PERMISSIONS: Record<UserRole, readonly Permission[]> = {
     'cash:write',
     'stock:read',
     'stock:write',
+    'dashboard:read',
   ],
   manager: [
     'catalog:read',
@@ -49,6 +51,7 @@ const ROLE_PERMISSIONS: Record<UserRole, readonly Permission[]> = {
     'cash:write',
     'stock:read',
     'stock:write',
+    'dashboard:read',
   ],
   waiter: ['menu:read', 'orders:read', 'orders:write', 'payments:read'],
   kitchen: ['menu:read', 'orders:read', 'kitchen:read', 'kitchen:write', 'stock:read'],
@@ -104,6 +107,11 @@ export function canManageStock(role: UserRole): boolean {
 
 export function canViewStock(role: UserRole): boolean {
   return hasPermission(role, 'stock:read');
+}
+
+/** Panel de números del dueño. */
+export function canViewDashboard(role: UserRole): boolean {
+  return hasPermission(role, 'dashboard:read');
 }
 
 export const ROLE_LABELS: Record<UserRole, string> = {

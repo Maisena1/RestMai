@@ -4,10 +4,10 @@ Sistema de gestión para restaurantes, bares y cafeterías: pedidos por mesa, co
 barra, cobros, control de stock y dashboard del dueño. Funciona sin internet y sincroniza al
 volver la conexión.
 
-> **Estado: Fase 6 completada.** Login con PIN, catálogo, salón, comandero, cocina en tiempo real,
-> cobros mixtos, caja con arqueo, comprobante no fiscal PDF y stock con recetas. La app ahora
-> funciona también sin conexión: las escrituras se encolan en IndexedDB y se sincronizan al
-> reconectar sin duplicados (idempotencia por operación), con indicador de estado en pantalla.
+> **Estado: Fase 7 completada.** Todas las herramientas del salón: login con PIN, catálogo,
+> mesas y comandero, cocina en tiempo real, cobros mixtos, caja con arqueo, comprobante no fiscal
+> PDF, stock con recetas y funcionamiento offline con sincronización sin duplicados. El dueño
+> además tiene su panel con ventas del día, comparación semanal, más vendidos y alertas.
 
 ## Stack
 
@@ -215,6 +215,7 @@ Formato de error uniforme: `{"error": {"code": "CODIGO", "message": "Texto para 
 | POST   | `/api/tickets/:id/ready`         | `kitchen:write`  | Marca la comanda lista y avisa al mozo.               |
 | GET    | `/api/settings`                  | autenticado      | Ajustes del local (objetivo de preparación).          |
 | PATCH  | `/api/settings`                  | `catalog:write`  | Edita el objetivo de preparación en minutos.          |
+| GET    | `/api/dashboard`                 | `dashboard:read` | Ventas del día, series, ranking y alertas del local.  |
 | WS     | `/ws?token=<JWT>`                | autenticado      | Eventos en vivo del local (mesas, pedidos, cocina).   |
 
 Las rutas privadas esperan `Authorization: Bearer <token>`. El token vence a las 12 horas y la web
@@ -269,7 +270,9 @@ CI (`.github/workflows/ci.yml`) corre lint, typecheck y tests en cada push/PR.
 - **Fase 6 - Modo offline y sincronización (completada):** cola de escrituras en IndexedDB con
   Dexie, caché de lecturas, idempotencia en la API por `operation_id`, reintento al reconectar e
   indicador de estado (sin conexión / pendientes / sincronizando).
-- **Fase 7:** dashboard del dueño.
+- **Fase 7 - Dashboard del dueño (completada):** ventas del día, tickets, ticket promedio, mesas
+  ocupadas y tiempo de cocina; ventas por hora, comparación semanal, más vendidos y panel de
+  alertas (stock, demoras, mermas y caja), mobile-first.
 - **Fase 8:** endurecimiento y despliegue.
 
 Decisiones de implementación: [`docs/decisiones.md`](docs/decisiones.md).

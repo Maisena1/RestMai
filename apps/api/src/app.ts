@@ -10,6 +10,7 @@ import { registerIdempotency } from './lib/idempotency';
 import { authRoutes } from './routes/auth.routes';
 import { billingRoutes } from './routes/billing.routes';
 import { catalogRoutes } from './routes/catalog.routes';
+import { dashboardRoutes } from './routes/dashboard.routes';
 import { kitchenRoutes } from './routes/kitchen.routes';
 import { ordersRoutes } from './routes/orders.routes';
 import { stockRoutes } from './routes/stock.routes';
@@ -81,6 +82,7 @@ export function buildApp({
   app.register(kitchenRoutes(connection.db, realtime), { prefix: '/api' });
   app.register(billingRoutes(connection.db, realtime), { prefix: '/api' });
   app.register(stockRoutes(connection.db), { prefix: '/api' });
+  app.register(dashboardRoutes(connection.db), { prefix: '/api' });
 
   app.get('/health', async (_request, reply: FastifyReply) => {
     const { sqlite } = connection;
