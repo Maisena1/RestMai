@@ -235,3 +235,40 @@ del local.
   al pedido.
 - No se persiste una bandeja de notificaciones: si el mozo no est� conectado, ve el estado `ready`
   al abrir el pedido. Una bandeja persistente puede sumarse sin cambiar el modelo.
+
+## D-028 - Cobros por mesa
+
+- Los pagos se acumulan contra el total de la mesa (sin descuentos en esta fase). La mesa se cierra
+  autom�ticamente cuando la suma de pagos cubre el total y la tabla vuelve a estar libre.
+- Un pago no puede superar lo que falta cobrar (`PAYMENT_EXCEEDS_DUE`). El vuelto se maneja fuera
+  del sistema: la UI sugiere montos exactos y divisiones.
+- La propina se guarda por pago pero no cubre la cuenta: es un extra sobre el total.
+- Deshacer un pago de una mesa ya cerrada la reabre, salvo que la mesa tenga otro pedido abierto.
+- Una mesa con pagos registrados no se puede cancelar: primero hay que deshacer los pagos.
+
+## D-029 - Sesi�n de caja y arqueo
+
+- Una sola sesi�n abierta por local (�ndice �nico parcial). Cobrar exige una caja abierta.
+- Al cerrar se calcula el efectivo esperado = fondo inicial + ventas en efectivo + propinas en
+  efectivo. La diferencia es `contado - esperado`; se guarda junto con el arqueo y una nota.
+- Las ventas con tarjeta, transferencia, QR u otros m�todos se registran igual, pero no inflan el
+  efectivo esperado.
+
+## D-030 - Permisos de caja y cobros
+
+- `payments:write` y `cash:write`: due�o, encargado y caja. `payments:read`: adem�s el mozo (puede
+  ver la cuenta, no cobrar). `cash:read`: due�o, encargado y caja. Cocina no accede a la caja.
+- El mozo sigue pudiendo marcar "pedir cuenta"; el cobro lo hace caja o un encargado.
+
+## D-031 - Comprobante no fiscal
+
+- El comprobante se imprime desde el navegador (Imprimir / Guardar como PDF) con estilos de
+  impresi�n dedicados: t�tulo "Comprobante NO fiscal", �tems, pagos, propina y leyenda
+  "No v�lido como factura".
+- La impresora t�rmica y el `print-agent` quedan pendientes de definir marca, modelo, conexi�n y
+  protocolo con el usuario. Mientras tanto, PDF cubre la necesidad de comprobante.
+
+## D-032 - Pedir la cuenta
+
+- `POST /api/orders/:id/request-bill` marca la mesa `bill_requested` y avisa por WebSocket. Se
+  libera al cobrar la mesa o al cancelar el pedido.

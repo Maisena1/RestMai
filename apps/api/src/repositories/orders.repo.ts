@@ -23,6 +23,7 @@ import {
   orderItemModifiers,
   orderItems,
   orders,
+  payments,
   products,
   tables,
   tickets,
@@ -732,6 +733,19 @@ export function mergeOrders(
 export function cancelOrder(db: AppDatabase, tenantId: string, orderId: string): void {
   const order = requireOpenOrder(db, tenantId, orderId);
 
+  const paid = db
+    .select({ id: payments.id })
+    .from(payments)
+    .where(and(eq(payments.tenantId, tenantId), eq(payments.orderId, order.id)))
+    .get();
+  if (paid) {
+    throw new HttpError(
+      409,
+      'ORDER_HAS_PAYMENTS',
+      'La mesa tiene pagos registrados: deshacelos antes de cancelar',
+    );
+  }
+
   db.transaction((tx) => {
     tx.update(orderItems)
       .set({ status: 'cancelled', updatedAt: now() })
@@ -750,6 +764,16 @@ export function cancelOrder(db: AppDatabase, tenantId: string, orderId: string):
       .where(eq(tables.id, order.tableId))
       .run();
   });
+}
+
+/** El mozo pide la cuenta: la mesa queda marcada hasta que se cobre. */
+export function requestBill(db: AppDatabase, tenantId: string, orderId: string): OrderDto {
+  const order = requireOpenOrder(db, tenantId, orderId);
+  db.update(tables)
+    .set({ status: 'bill_requested', updatedAt: now() })
+    .where(eq(tables.id, order.tableId))
+    .run();
+  return getOrder(db, tenantId, orderId);
 }
 
 export function listFrequentProducts(

@@ -20,6 +20,7 @@ import {
   moveOrder,
   openTableOrder,
   removeOrderItem,
+  requestBill,
   sendOrderItems,
   updateOrderItem,
 } from '../repositories/orders.repo';
@@ -103,6 +104,16 @@ export function ordersRoutes(db: AppDatabase, hub: RealtimeHub) {
       const order = mergeOrders(db, request.user.tenantId, id, input);
       broadcastOrderUpdated(hub, request.user.tenantId, order.id);
       broadcastOrderUpdated(hub, request.user.tenantId, input.sourceOrderId);
+      return order;
+    });
+
+    app.post('/orders/:id/request-bill', { preHandler: canWrite }, async (request) => {
+      const id = parseIdParam(request.params);
+      const order = requestBill(db, request.user.tenantId, id);
+      hub.broadcast(request.user.tenantId, {
+        type: 'tables.updated',
+        at: new Date().toISOString(),
+      });
       return order;
     });
 

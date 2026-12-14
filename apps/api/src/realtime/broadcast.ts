@@ -12,3 +12,8 @@ export function broadcastOrderUpdated(hub: RealtimeHub, tenantId: string, orderI
 export function broadcastKitchenUpdated(hub: RealtimeHub, tenantId: string): void {
   hub.broadcast(tenantId, { type: 'kitchen.updated', at: nowIso() });
 }
+
+/** Avisa a la caja que cambió la sesión o los pagos del turno. */
+export function broadcastCashUpdated(hub: RealtimeHub, tenantId: string): void {
+  hub.broadcast(tenantId, { type: 'cash.updated', at: nowIso() });
+}

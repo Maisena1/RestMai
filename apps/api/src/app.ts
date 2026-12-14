@@ -7,6 +7,7 @@ import { APP_VERSION, config } from './config';
 import type { DatabaseConnection } from './db/client';
 import { HttpError, type ApiErrorPayload } from './lib/errors';
 import { authRoutes } from './routes/auth.routes';
+import { billingRoutes } from './routes/billing.routes';
 import { catalogRoutes } from './routes/catalog.routes';
 import { kitchenRoutes } from './routes/kitchen.routes';
 import { ordersRoutes } from './routes/orders.routes';
@@ -75,6 +76,7 @@ export function buildApp({
   app.register(catalogRoutes(connection.db), { prefix: '/api' });
   app.register(ordersRoutes(connection.db, realtime), { prefix: '/api' });
   app.register(kitchenRoutes(connection.db, realtime), { prefix: '/api' });
+  app.register(billingRoutes(connection.db, realtime), { prefix: '/api' });
 
   app.get('/health', async (_request, reply: FastifyReply) => {
     const { sqlite } = connection;

@@ -23,7 +23,7 @@ export const orderItemStatusSchema = z.enum([
 ]);
 export type OrderItemStatus = z.infer<typeof orderItemStatusSchema>;
 
-export const paymentMethodSchema = z.enum(['cash', 'card', 'transfer', 'other']);
+export const paymentMethodSchema = z.enum(['cash', 'card', 'transfer', 'qr', 'other']);
 export type PaymentMethod = z.infer<typeof paymentMethodSchema>;
 
 /** Importe en centavos: entero, nunca float. */

@@ -11,7 +11,11 @@ export type Permission =
   | 'orders:read'
   | 'orders:write'
   | 'kitchen:read'
-  | 'kitchen:write';
+  | 'kitchen:write'
+  | 'payments:read'
+  | 'payments:write'
+  | 'cash:read'
+  | 'cash:write';
 
 const ROLE_PERMISSIONS: Record<UserRole, readonly Permission[]> = {
   owner: [
@@ -22,6 +26,10 @@ const ROLE_PERMISSIONS: Record<UserRole, readonly Permission[]> = {
     'orders:write',
     'kitchen:read',
     'kitchen:write',
+    'payments:read',
+    'payments:write',
+    'cash:read',
+    'cash:write',
   ],
   manager: [
     'catalog:read',
@@ -31,10 +39,21 @@ const ROLE_PERMISSIONS: Record<UserRole, readonly Permission[]> = {
     'orders:write',
     'kitchen:read',
     'kitchen:write',
+    'payments:read',
+    'payments:write',
+    'cash:read',
+    'cash:write',
   ],
-  waiter: ['menu:read', 'orders:read', 'orders:write'],
+  waiter: ['menu:read', 'orders:read', 'orders:write', 'payments:read'],
   kitchen: ['menu:read', 'orders:read', 'kitchen:read', 'kitchen:write'],
-  cashier: ['menu:read', 'orders:read'],
+  cashier: [
+    'menu:read',
+    'orders:read',
+    'payments:read',
+    'payments:write',
+    'cash:read',
+    'cash:write',
+  ],
 };
 
 export function hasPermission(role: UserRole, permission: Permission): boolean {
@@ -55,6 +74,20 @@ export function canUseKitchen(role: UserRole): boolean {
 
 export function canViewKitchen(role: UserRole): boolean {
   return hasPermission(role, 'kitchen:read');
+}
+
+/** Cobrar y registrar pagos. */
+export function canCollectPayments(role: UserRole): boolean {
+  return hasPermission(role, 'payments:write');
+}
+
+/** Abrir y cerrar la caja. */
+export function canManageCash(role: UserRole): boolean {
+  return hasPermission(role, 'cash:write');
+}
+
+export function canViewCash(role: UserRole): boolean {
+  return hasPermission(role, 'cash:read');
 }
 
 export const ROLE_LABELS: Record<UserRole, string> = {

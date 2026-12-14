@@ -59,6 +59,7 @@ export type RealtimeEvent =
   | { type: 'tables.updated'; at: string }
   | { type: 'order.updated'; orderId: string; at: string }
   | { type: 'kitchen.updated'; at: string }
+  | { type: 'cash.updated'; at: string }
   | {
       type: 'ticket.ready';
       ticketId: string;

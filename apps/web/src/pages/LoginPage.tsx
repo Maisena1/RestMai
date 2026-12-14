@@ -15,6 +15,13 @@ import {
 
 const PIN_LENGTH = 4;
 
+/** Pantalla inicial según el rol: cocina y caja tienen su propio tablero. */
+function homeFor(role: StaffMember['role']): string {
+  if (role === 'kitchen') return '/kitchen';
+  if (role === 'cashier') return '/cash';
+  return '/tables';
+}
+
 export function LoginPage() {
   const { user, status, login } = useAuth();
   const navigate = useNavigate();
@@ -49,7 +56,7 @@ export function LoginPage() {
       setError(null);
       try {
         await login(selected.id, pinValue);
-        const fallback = selected.role === 'kitchen' ? '/kitchen' : '/tables';
+        const fallback = homeFor(selected.role);
         const from = (location.state as { from?: string } | null)?.from ?? fallback;
         navigate(from, { replace: true });
       } catch (err) {
@@ -85,7 +92,7 @@ export function LoginPage() {
   }
 
   if (status === 'ready' && user) {
-    return <Navigate to={user.role === 'kitchen' ? '/kitchen' : '/tables'} replace />;
+    return <Navigate to={homeFor(user.role)} replace />;
   }
 
   return (

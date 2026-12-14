@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import {
+  canCollectPayments,
   canTakeOrders,
   formatCents,
   type AddOrderItemInput,
@@ -19,6 +20,7 @@ import { Modal } from '../../components/Modal';
 import { AlertIcon, ChevronLeftIcon, RefreshIcon, SlidersIcon } from '../../components/icons';
 import { OrderItemsList } from './OrderItemsList';
 import { ProductOrderSheet, ProductPicker } from './ProductPicker';
+import { BillPanel } from './BillPanel';
 
 interface SelectedProduct {
   product: Product;
@@ -51,6 +53,7 @@ export function OrderPage() {
   const [tableActionError, setTableActionError] = useState<string | null>(null);
   const [tableActionBusy, setTableActionBusy] = useState(false);
   const [menuError, setMenuError] = useState(false);
+  const [billOpen, setBillOpen] = useState(false);
 
   const loadOrder = useCallback(
     async (showSpinner: boolean) => {
@@ -245,6 +248,23 @@ export function OrderPage() {
     }
   }
 
+  async function askForBill() {
+    if (!order) return;
+    setTableActionBusy(true);
+    try {
+      const updated = await api.orders.requestBill(order.id);
+      setOrder(updated);
+      setNotice({ kind: 'success', text: 'La mesa quedó marcada como "pidió la cuenta".' });
+    } catch (error) {
+      setNotice({
+        kind: 'error',
+        text: error instanceof ApiError ? error.message : 'No pudimos pedir la cuenta.',
+      });
+    } finally {
+      setTableActionBusy(false);
+    }
+  }
+
   if (status === 'loading') {
     return (
       <div className="page">
@@ -305,8 +325,25 @@ export function OrderPage() {
           >
             <RefreshIcon size={16} /> Actualizar
           </button>
+          {order.status === 'open' && canCollectPayments(user?.role ?? 'waiter') && (
+            <button
+              type="button"
+              className="button-primary button-compact"
+              onClick={() => setBillOpen(true)}
+            >
+              Cobrar
+            </button>
+          )}
           {canWrite && (
             <>
+              <button
+                type="button"
+                className="button-secondary button-compact"
+                onClick={() => void askForBill()}
+                disabled={tableActionBusy}
+              >
+                Pedir cuenta
+              </button>
               <button
                 type="button"
                 className="button-secondary button-compact"
@@ -623,6 +660,21 @@ export function OrderPage() {
             Vas a cancelar el pedido de <strong>{order.tableName}</strong> con{' '}
             {formatCents(order.totalCents)} en {order.itemCount} ítems. No se puede deshacer.
           </p>
+        </Modal>
+      )}
+      {billOpen && (
+        <Modal
+          title="Cobrar mesa"
+          subtitle={`${order.tableName} · ${formatCents(order.totalCents)}`}
+          wide
+          onClose={() => setBillOpen(false)}
+        >
+          <BillPanel
+            order={order}
+            canCollect={canCollectPayments(user?.role ?? 'waiter')}
+            onClose={() => setBillOpen(false)}
+            onChanged={() => void loadOrder(false)}
+          />
         </Modal>
       )}
     </div>

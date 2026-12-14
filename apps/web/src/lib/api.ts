@@ -2,6 +2,8 @@ import type {
   AddOrderItemInput,
   AreaWithTables,
   AuthUser,
+  BillSummary,
+  CashSessionSummary,
   Category,
   CategoryInput,
   CategoryUpdate,
@@ -18,6 +20,7 @@ import type {
   Product,
   ProductInput,
   ProductUpdate,
+  RegisterPaymentInput,
   StaffMember,
   Station,
   UpdateOrderItemInput,
@@ -159,8 +162,29 @@ export const api = {
         body: { sourceOrderId },
       }),
     cancel: (orderId: string) => request<void>(`/orders/${orderId}/cancel`, { method: 'POST' }),
+    requestBill: (orderId: string) =>
+      request<Order>(`/orders/${orderId}/request-bill`, { method: 'POST' }),
+    bill: (orderId: string) => request<BillSummary>(`/orders/${orderId}/bill`),
+    addPayment: (orderId: string, input: RegisterPaymentInput) =>
+      request<{ bill: BillSummary; closed: boolean }>(`/orders/${orderId}/payments`, {
+        method: 'POST',
+        body: input,
+      }),
+    removePayment: (orderId: string, paymentId: string) =>
+      request<BillSummary>(`/orders/${orderId}/payments/${paymentId}`, { method: 'DELETE' }),
     frequentProducts: (limit = 8) =>
       request<FrequentProduct[]>(`/orders/frequent-products?limit=${limit}`),
+  },
+  cash: {
+    current: () => request<CashSessionSummary | null>('/cash/current'),
+    sessions: (limit = 10) => request<CashSessionSummary[]>(`/cash/sessions?limit=${limit}`),
+    open: (openingCents: number) =>
+      request<CashSessionSummary>('/cash/open', { method: 'POST', body: { openingCents } }),
+    close: (countedCents: number, notes?: string | null) =>
+      request<CashSessionSummary>('/cash/close', {
+        method: 'POST',
+        body: { countedCents, notes: notes ?? null },
+      }),
   },
   kitchen: {
     board: (station: Station) => request<KitchenBoard>(`/kitchen/board?station=${station}`),

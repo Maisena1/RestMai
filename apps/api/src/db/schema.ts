@@ -391,6 +391,83 @@ export const orderItemModifiers = sqliteTable(
   ],
 );
 
+/* ------------------------------------------------------------------ */
+/* Caja y cobros (Fase 4)                                              */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Turno de caja: se abre con un fondo y se cierra con un arqueo.
+ * Solo puede haber una sesión abierta por local a la vez.
+ */
+export const cashSessions = sqliteTable(
+  'cash_sessions',
+  {
+    id: text('id').primaryKey(),
+    tenantId: text('tenant_id')
+      .notNull()
+      .references(() => tenants.id, { onDelete: 'cascade' }),
+    locationId: text('location_id')
+      .notNull()
+      .references(() => locations.id, { onDelete: 'restrict' }),
+    status: text('status', { enum: ['open', 'closed'] })
+      .notNull()
+      .default('open'),
+    openingCents: integer('opening_cents').notNull().default(0),
+    openedBy: text('opened_by').references(() => users.id, { onDelete: 'set null' }),
+    openedAt: text('opened_at')
+      .notNull()
+      .default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`),
+    /** Arqueo: plata contada al cerrar. */
+    countedCents: integer('counted_cents'),
+    expectedCents: integer('expected_cents'),
+    differenceCents: integer('difference_cents'),
+    closedBy: text('closed_by').references(() => users.id, { onDelete: 'set null' }),
+    closedAt: text('closed_at'),
+    notes: text('notes'),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [
+    index('cash_sessions_tenant_idx').on(table.tenantId),
+    index('cash_sessions_location_idx').on(table.locationId),
+    uniqueIndex('cash_sessions_open_location_unique')
+      .on(table.locationId)
+      .where(sql`${table.status} = 'open'`),
+  ],
+);
+
+/** Pago registrado contra un pedido, dentro de una sesión de caja. */
+export const payments = sqliteTable(
+  'payments',
+  {
+    id: text('id').primaryKey(),
+    tenantId: text('tenant_id')
+      .notNull()
+      .references(() => tenants.id, { onDelete: 'cascade' }),
+    orderId: text('order_id')
+      .notNull()
+      .references(() => orders.id, { onDelete: 'restrict' }),
+    cashSessionId: text('cash_session_id')
+      .notNull()
+      .references(() => cashSessions.id, { onDelete: 'restrict' }),
+    method: text('method', { enum: ['cash', 'card', 'transfer', 'qr', 'other'] }).notNull(),
+    amountCents: integer('amount_cents').notNull(),
+    tipCents: integer('tip_cents').notNull().default(0),
+    /** Referencia manual: número de cupón, transferencia, QR, etc. */
+    reference: text('reference'),
+    createdBy: text('created_by').references(() => users.id, { onDelete: 'set null' }),
+    paidAt: text('paid_at')
+      .notNull()
+      .default(sql`(strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))`),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    index('payments_tenant_idx').on(table.tenantId),
+    index('payments_order_idx').on(table.orderId),
+    index('payments_session_idx').on(table.cashSessionId),
+  ],
+);
+
 export type Tenant = typeof tenants.$inferSelect;
 export type Location = typeof locations.$inferSelect;
 export type Category = typeof categories.$inferSelect;
