@@ -198,75 +198,77 @@ del local.
 
 ## D-024 - Tiempo real con WebSocket
 
-- Canal `GET /ws?token=<JWT>`: el navegador no puede mandar headers en un WebSocket, as� que el JWT
+- Canal `GET /ws?token=<JWT>`: el navegador no puede mandar headers en un WebSocket, así que el JWT
   viaja como query param y se valida con el mismo secreto que la API.
-- Hub en memoria, aislado por tenant. La API es un �nico proceso escritor, as� que no hace falta un
+- Hub en memoria, aislado por tenant. La API es un único proceso escritor, así que no hace falta un
   bus externo; si se escala a varios procesos se reemplaza por pub/sub sin cambiar el contrato.
-- Eventos: `tables.updated`, `order.updated`, `kitchen.updated` y `ticket.ready`. Son avisos: el
-  cliente refresca por HTTP. La excepci�n es `ticket.ready`, que lleva lo m�nimo para mostrar el
-  aviso sin pedir nada m�s.
-- Heartbeat ping/pong cada 30 s; la web reconecta con backoff exponencial (m�ximo 15 s).
+- Eventos: `tables.updated`, `order.updated`, `kitchen.updated`, `cash.updated` y `ticket.ready`.
+  Son avisos: el cliente refresca por HTTP. La excepción es `ticket.ready`, que lleva lo mínimo
+  para mostrar el aviso sin pedir nada más.
+- Heartbeat ping/pong cada 30 s; la web reconecta con backoff exponencial (máximo 15 s).
 
 ## D-025 - Pantalla de cocina (KDS)
 
 - `GET /api/kitchen/board?station=kitchen|bar` lista las comandas `pending`, `in_progress` y `ready`
-  de pedidos abiertos, ordenadas por hora de env�o.
-- Las acciones son a nivel comanda: `POST /api/tickets/:id/start` pasa los �tems `new` a `preparing`
-  y la comanda a `in_progress`; `POST /api/tickets/:id/ready` pasa los �tems activos a `ready` y la
+  de pedidos abiertos, ordenadas por hora de envío.
+- Las acciones son a nivel comanda: `POST /api/tickets/:id/start` pasa los ítems `new` a `preparing`
+  y la comanda a `in_progress`; `POST /api/tickets/:id/ready` pasa los ítems activos a `ready` y la
   comanda a `ready` con `ready_at`.
-- Son idempotentes: repetir una acci�n no duplica avisos ni falla. Empezar una comanda ya lista
+- Son idempotentes: repetir una acción no duplica avisos ni falla. Empezar una comanda ya lista
   devuelve 409 `TICKET_ALREADY_READY`.
 - Las comandas listas quedan visibles hasta que el pedido se cierra o cancela; la pantalla permite
   ocultarlas.
 
-## D-026 - Objetivo de preparaci�n y mesas demoradas
+## D-026 - Objetivo de preparación y mesas demoradas
 
 - `locations.prep_target_minutes` (default 15) se edita con `PATCH /api/settings` (permiso
-  `catalog:write`). Aplica a todo el local: por ahora no hay objetivo por estaci�n ni por producto.
-- La demora se deriva al leer: una mesa con alguna comanda `pending`/`in_progress` que super� el
-  objetivo se muestra `delayed` en el sal�n. No hay job en segundo plano ni se persiste el estado.
+  `catalog:write`). Aplica a todo el local: por ahora no hay objetivo por estación ni por producto.
+- La demora se deriva al leer: una mesa con alguna comanda `pending`/`in_progress` que superó el
+  objetivo se muestra `delayed` en el salón. No hay job en segundo plano ni se persiste el estado.
 - Permisos nuevos: `kitchen:read` y `kitchen:write`. Owner, manager, cocina y caja pueden leer;
   owner, manager y cocina operan. El mozo no opera la cocina: recibe el aviso.
 
 ## D-027 - Aviso de comanda lista
 
-- Cuando cocina o barra marca una comanda lista se emite `ticket.ready` con mesa, n�mero, estaci�n e
-  �tems. La web muestra un toast global a los roles que toman pedidos (`canTakeOrders`) con enlace
+- Cuando cocina o barra marca una comanda lista se emite `ticket.ready` con mesa, número, estación e
+  ítems. La web muestra un toast global a los roles que toman pedidos (`canTakeOrders`) con enlace
   al pedido.
-- No se persiste una bandeja de notificaciones: si el mozo no est� conectado, ve el estado `ready`
+- No se persiste una bandeja de notificaciones: si el mozo no está conectado, ve el estado `ready`
   al abrir el pedido. Una bandeja persistente puede sumarse sin cambiar el modelo.
 
 ## D-028 - Cobros por mesa
 
 - Los pagos se acumulan contra el total de la mesa (sin descuentos en esta fase). La mesa se cierra
-  autom�ticamente cuando la suma de pagos cubre el total y la tabla vuelve a estar libre.
+  automáticamente cuando la suma de pagos cubre el total y la tabla vuelve a estar libre.
 - Un pago no puede superar lo que falta cobrar (`PAYMENT_EXCEEDS_DUE`). El vuelto se maneja fuera
   del sistema: la UI sugiere montos exactos y divisiones.
 - La propina se guarda por pago pero no cubre la cuenta: es un extra sobre el total.
 - Deshacer un pago de una mesa ya cerrada la reabre, salvo que la mesa tenga otro pedido abierto.
 - Una mesa con pagos registrados no se puede cancelar: primero hay que deshacer los pagos.
 
-## D-029 - Sesi�n de caja y arqueo
+## D-029 - Sesión de caja y arqueo
 
-- Una sola sesi�n abierta por local (�ndice �nico parcial). Cobrar exige una caja abierta.
+- Una sola sesión abierta por local (índice único parcial). Cobrar exige una caja abierta.
 - Al cerrar se calcula el efectivo esperado = fondo inicial + ventas en efectivo + propinas en
   efectivo. La diferencia es `contado - esperado`; se guarda junto con el arqueo y una nota.
-- Las ventas con tarjeta, transferencia, QR u otros m�todos se registran igual, pero no inflan el
+- Las ventas con tarjeta, transferencia, QR u otros métodos se registran igual, pero no inflan el
   efectivo esperado.
 
 ## D-030 - Permisos de caja y cobros
 
-- `payments:write` y `cash:write`: due�o, encargado y caja. `payments:read`: adem�s el mozo (puede
-  ver la cuenta, no cobrar). `cash:read`: due�o, encargado y caja. Cocina no accede a la caja.
+- `payments:write` y `cash:write`: dueño, encargado y caja. `payments:read`: además el mozo (puede
+  ver la cuenta, no cobrar). `cash:read`: dueño, encargado y caja. Cocina no accede a la caja.
 - El mozo sigue pudiendo marcar "pedir cuenta"; el cobro lo hace caja o un encargado.
 
 ## D-031 - Comprobante no fiscal
 
 - El comprobante se imprime desde el navegador (Imprimir / Guardar como PDF) con estilos de
-  impresi�n dedicados: t�tulo "Comprobante NO fiscal", �tems, pagos, propina y leyenda
-  "No v�lido como factura".
-- La impresora t�rmica y el `print-agent` quedan pendientes de definir marca, modelo, conexi�n y
+  impresión dedicados: título "Comprobante NO fiscal", ítems, pagos, propina y leyenda
+  "No válido como factura".
+- La impresora térmica y el `print-agent` quedan pendientes de definir marca, modelo, conexión y
   protocolo con el usuario. Mientras tanto, PDF cubre la necesidad de comprobante.
+- Decisión del usuario (Fase 4): seguir solo con PDF por ahora. El `print-agent` se retomará
+  cuando haya impresora y manual de protocolo.
 
 ## D-032 - Pedir la cuenta
 

@@ -4,10 +4,10 @@ Sistema de gestión para restaurantes, bares y cafeterías: pedidos por mesa, co
 barra, cobros, control de stock y dashboard del dueño. Funciona sin internet y sincroniza al
 volver la conexión.
 
-> **Estado: Fase 4 en curso.** Sobre la base de las fases 0–3 (login con PIN, catálogo, salón,
+> **Estado: Fase 4 completada.** Sobre la base de las fases 0–3 (login con PIN, catálogo, salón,
 > comandero y cocina en tiempo real), ya están los cobros por mesa con pagos mixtos, propina,
-> división de cuenta, caja con arqueo y comprobante no fiscal imprimible/PDF. Falta la impresión
-> térmica con el `print-agent`, a la espera de definir impresora y protocolo.
+> división de cuenta, caja con arqueo y comprobante no fiscal imprimible/PDF. La impresión térmica
+> queda diferida hasta definir impresora y protocolo.
 
 ## Stack
 
@@ -252,9 +252,9 @@ CI (`.github/workflows/ci.yml`) corre lint, typecheck y tests en cada push/PR.
 - **Fase 3 - Pantalla de cocina en tiempo real (completada):** KDS por estación (cocina/barra) con
   cronómetros y demoras, toma y fin de comanda, WebSocket con eventos del local, aviso al mozo y
   objetivo de preparación configurable.
-- **Fase 4 - Caja y cobros (en curso):** pagos mixtos por mesa, propina, división de cuenta,
-  comprobante no fiscal imprimible/PDF, sesión de caja con arqueo y diferencia. Falta la impresión
-  térmica (`print-agent`), pendiente de definir impresora y protocolo.
+- **Fase 4 - Caja y cobros (completada):** pagos mixtos por mesa, propina, división de cuenta,
+  comprobante no fiscal imprimible/PDF, sesión de caja con arqueo y diferencia. La impresión
+  térmica (`print-agent`) queda diferida hasta definir impresora y protocolo.
 - **Fase 5:** stock y recetas.
 - **Fase 6:** modo offline y sincronización.
 - **Fase 7:** dashboard del dueño.
