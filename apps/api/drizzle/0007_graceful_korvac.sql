@@ -1,0 +1,1 @@
+ALTER TABLE `locations` ADD `service_mode` text DEFAULT 'full' NOT NULL;

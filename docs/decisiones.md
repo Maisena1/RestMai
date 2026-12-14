@@ -405,3 +405,38 @@ del local.
   idempotencia en `apps/api/test/idempotency.test.ts`.
 - No hay E2E de navegador (Playwright) en esta entrega: no hay navegador disponible en el entorno y
   el valor está en la lógica, no en el render.
+
+## D-050 - Modo de servicio por local
+
+- `locations.service_mode` (`full` | `lite`, default `full`) se cambia desde Configuración
+  (`PATCH /api/settings`, permiso `catalog:write`).
+- **Lite** oculta la cocina y las comandas en la web: los productos se cargan directo en la mesa y
+  los ítems quedan pendientes hasta el cobro. La API no cambia su modelo: sigue habiendo
+  pedidos, ítems y pagos; simplemente no se envían comandas a estaciones.
+- Stock, caja, panel, administración y configuración siguen disponibles en Lite.
+- La ruta `/kitchen` redirige al salón cuando el local es Lite.
+
+## D-051 - Configuración y tema
+
+- Nueva pantalla `/settings` para todos los usuarios: apariencia, modo del local y usuarios según
+  permisos.
+- El tema Claro/Oscuro es por dispositivo (`localStorage` + `data-theme` en `<html>` con variables
+  CSS), se aplica antes del primer render y no toca la base.
+- El objetivo de preparación sigue estando también en la barra del KDS para operarlo rápido.
+
+## D-052 - Rol programador y recuperación de PIN
+
+- `programmer` solo tiene `users:read` y `users:write`: lista usuarios y resetea PINs desde
+  Configuración. No crea usuarios, no cambia roles ni estados.
+- El PIN nuevo se hashea con scrypt y sal individual; el anterior deja de funcionar. Los tokens ya
+  emitidos siguen válidos hasta su vencimiento (12 h).
+- Para el caso extremo (nadie puede entrar) hay un comando en el servidor:
+  `npm run user:reset-pin -- <usuario|id> <pin>`.
+
+## D-053 - Cobro en modo Lite
+
+- El panel de cobro Lite muestra el monto total precargado y los medios Efectivo/Tarjeta/
+  Transferencia; sin propina, división de cuenta ni referencia.
+- Si la API responde `CASH_SESSION_CLOSED`, se ofrece abrir una caja nueva con un fondo inicial y
+  reintentar el cobro automáticamente. El mismo aviso aplica al modo Completo.
+- El comprobante no fiscal es el mismo en los dos modos.

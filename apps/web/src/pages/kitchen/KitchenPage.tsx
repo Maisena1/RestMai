@@ -245,7 +245,7 @@ export function KitchenPage() {
     setSavingTarget(true);
     setTargetError(null);
     try {
-      const updated = await api.settings.update(parsed);
+      const updated = await api.settings.update({ prepTargetMinutes: parsed });
       setSettings(updated);
       setTargetDraft(String(updated.prepTargetMinutes));
       await loadBoard(false);

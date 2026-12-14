@@ -15,10 +15,11 @@ import {
 
 const PIN_LENGTH = 4;
 
-/** Pantalla inicial según el rol: cocina y caja tienen su propio tablero. */
+/** Pantalla inicial según el rol: cocina, caja, programador o el salón. */
 function homeFor(role: StaffMember['role']): string {
   if (role === 'kitchen') return '/kitchen';
   if (role === 'cashier') return '/cash';
+  if (role === 'programmer') return '/settings';
   return '/tables';
 }
 
@@ -39,6 +40,8 @@ export function LoginPage() {
     try {
       const list = await api.auth.staff();
       setStaff(list);
+      // En un local Lite hay un solo usuario: se elige solo y solo queda el PIN.
+      if (list.length === 1) setSelected(list[0]!);
       setStaffState('ready');
     } catch {
       setStaffState('error');
@@ -118,6 +121,9 @@ export function LoginPage() {
               <CheckIcon size={17} /> Comandas en vivo en cocina y barra
             </li>
             <li>
+              <CheckIcon size={17} /> Modo Lite para cafeterías chicas
+            </li>
+            <li>
               <CheckIcon size={17} /> Administración simple para encargados
             </li>
           </ul>
@@ -128,7 +134,7 @@ export function LoginPage() {
             </div>
           )}
         </div>
-        <p className="login-footnote">RestMai · Fase 3 · Cocina en tiempo real y avisos al mozo</p>
+        <p className="login-footnote">RestMai · Salón, cocina, caja y stock</p>
       </section>
 
       <section className="login-panel" aria-labelledby="login-title">

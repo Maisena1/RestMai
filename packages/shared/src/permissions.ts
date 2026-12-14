@@ -18,7 +18,9 @@ export type Permission =
   | 'cash:write'
   | 'stock:read'
   | 'stock:write'
-  | 'dashboard:read';
+  | 'dashboard:read'
+  | 'users:read'
+  | 'users:write';
 
 const ROLE_PERMISSIONS: Record<UserRole, readonly Permission[]> = {
   owner: [
@@ -64,6 +66,8 @@ const ROLE_PERMISSIONS: Record<UserRole, readonly Permission[]> = {
     'cash:write',
     'stock:read',
   ],
+  // Rol técnico de soporte: solo administra usuarios y resetea PINs.
+  programmer: ['users:read', 'users:write'],
 };
 
 export function hasPermission(role: UserRole, permission: Permission): boolean {
@@ -114,10 +118,20 @@ export function canViewDashboard(role: UserRole): boolean {
   return hasPermission(role, 'dashboard:read');
 }
 
+/** Sección de usuarios (rol programador). */
+export function canManageUsers(role: UserRole): boolean {
+  return hasPermission(role, 'users:write');
+}
+
+export function canViewUsers(role: UserRole): boolean {
+  return hasPermission(role, 'users:read');
+}
+
 export const ROLE_LABELS: Record<UserRole, string> = {
   owner: 'Dueño/a',
   manager: 'Encargado/a',
   waiter: 'Mozo/a',
   kitchen: 'Cocina',
   cashier: 'Caja',
+  programmer: 'Programador/a',
 };

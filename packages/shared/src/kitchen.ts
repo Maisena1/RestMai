@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import type { Station } from './contracts';
 import type { OrderItem, TicketStatus } from './orders';
+import { serviceModeSchema, type ServiceMode } from './settings';
 
 /* ------------------------------------------------------------------ */
 /* Pantalla de cocina (Fase 3)                                        */
@@ -33,11 +34,18 @@ export interface LocationSettings {
   locationId: string;
   locationName: string;
   prepTargetMinutes: number;
+  /** Completo (restaurante) o Lite (cafetería chica). */
+  serviceMode: ServiceMode;
 }
 
-export const updateSettingsSchema = z.object({
-  prepTargetMinutes: z.number().int().min(1).max(120),
-});
+export const updateSettingsSchema = z
+  .object({
+    prepTargetMinutes: z.number().int().min(1).max(120).optional(),
+    serviceMode: serviceModeSchema.optional(),
+  })
+  .refine((value) => value.prepTargetMinutes !== undefined || value.serviceMode !== undefined, {
+    message: 'Indicá al menos un ajuste',
+  });
 
 export type UpdateSettingsInput = z.infer<typeof updateSettingsSchema>;
 

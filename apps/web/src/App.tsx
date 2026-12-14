@@ -11,6 +11,7 @@ import { useAuth } from './auth/useAuth';
 import { AppLayout } from './components/AppLayout';
 import { Brand } from './components/Brand';
 import { startOfflineSync } from './lib/offline';
+import { useLocationSettings } from './location/useLocationSettings';
 import { AdminPage } from './pages/admin/AdminPage';
 import { CashPage } from './pages/cash/CashPage';
 import { DashboardPage } from './pages/dashboard/DashboardPage';
@@ -19,6 +20,7 @@ import { LoginPage } from './pages/LoginPage';
 import { MenuPage } from './pages/MenuPage';
 import { NotFoundPage } from './pages/NotFoundPage';
 import { OrderPage } from './pages/orders/OrderPage';
+import { SettingsPage } from './pages/settings/SettingsPage';
 import { StockPage } from './pages/stock/StockPage';
 import { TablesPage } from './pages/tables/TablesPage';
 
@@ -42,6 +44,16 @@ function RequireAuth() {
   return <AppLayout />;
 }
 
+/** Pantalla inicial según el rol: cada uno entra donde trabaja. */
+function HomeRedirect() {
+  const { user } = useAuth();
+  if (!user) return <Navigate to="/login" replace />;
+  if (user.role === 'kitchen') return <Navigate to="/kitchen" replace />;
+  if (user.role === 'cashier') return <Navigate to="/cash" replace />;
+  if (user.role === 'programmer') return <Navigate to="/settings" replace />;
+  return <Navigate to="/tables" replace />;
+}
+
 function RequireAdmin() {
   const { user } = useAuth();
   if (!user || !canManageCatalog(user.role)) {
@@ -52,7 +64,8 @@ function RequireAdmin() {
 
 function RequireKitchen() {
   const { user } = useAuth();
-  if (!user || !canViewKitchen(user.role)) {
+  const { isLite } = useLocationSettings();
+  if (!user || !canViewKitchen(user.role) || isLite) {
     return <Navigate to="/tables" replace />;
   }
   return <KitchenPage />;
@@ -90,7 +103,7 @@ export function App() {
     <Routes>
       <Route path="/login" element={<LoginPage />} />
       <Route element={<RequireAuth />}>
-        <Route path="/" element={<Navigate to="/tables" replace />} />
+        <Route path="/" element={<HomeRedirect />} />
         <Route path="/tables" element={<TablesPage />} />
         <Route path="/orders/:id" element={<OrderPage />} />
         <Route path="/menu" element={<MenuPage />} />
@@ -99,6 +112,7 @@ export function App() {
         <Route path="/stock" element={<RequireStock />} />
         <Route path="/dashboard" element={<RequireDashboard />} />
         <Route path="/admin" element={<RequireAdmin />} />
+        <Route path="/settings" element={<SettingsPage />} />
       </Route>
       <Route path="*" element={<NotFoundPage />} />
     </Routes>

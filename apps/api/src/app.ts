@@ -15,6 +15,7 @@ import { dashboardRoutes } from './routes/dashboard.routes';
 import { kitchenRoutes } from './routes/kitchen.routes';
 import { ordersRoutes } from './routes/orders.routes';
 import { stockRoutes } from './routes/stock.routes';
+import { usersRoutes } from './routes/users.routes';
 import { RealtimeHub } from './realtime/hub';
 import { realtimeRoutes } from './realtime/routes';
 
@@ -95,6 +96,7 @@ export function buildApp({
   app.register(billingRoutes(connection.db, realtime), { prefix: '/api' });
   app.register(stockRoutes(connection.db), { prefix: '/api' });
   app.register(dashboardRoutes(connection.db), { prefix: '/api' });
+  app.register(usersRoutes(connection.db), { prefix: '/api' });
 
   app.get('/health', async (_request, reply: FastifyReply) => {
     const { sqlite } = connection;

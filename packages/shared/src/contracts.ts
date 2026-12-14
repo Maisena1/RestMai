@@ -7,7 +7,14 @@ export type Uuid = z.infer<typeof uuidSchema>;
 export const stationSchema = z.enum(['kitchen', 'bar']);
 export type Station = z.infer<typeof stationSchema>;
 
-export const userRoleSchema = z.enum(['owner', 'manager', 'waiter', 'kitchen', 'cashier']);
+export const userRoleSchema = z.enum([
+  'owner',
+  'manager',
+  'waiter',
+  'kitchen',
+  'cashier',
+  'programmer',
+]);
 export type UserRole = z.infer<typeof userRoleSchema>;
 
 export const tableStatusSchema = z.enum(['free', 'occupied', 'delayed', 'bill_requested']);

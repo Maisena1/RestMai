@@ -36,7 +36,7 @@ describe('SQLite', () => {
       categories: 7,
       products: 20,
       tables: 10,
-      users: 5,
+      users: 6,
       modifierGroups: 3,
     });
 

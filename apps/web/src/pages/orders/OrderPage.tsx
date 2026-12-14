@@ -14,6 +14,7 @@ import {
 } from '@restmai/shared';
 import { ApiError, api } from '../../lib/api';
 import { useAuth } from '../../auth/useAuth';
+import { useLocationSettings } from '../../location/useLocationSettings';
 import { formatElapsed, formatTime } from '../../lib/format';
 import { subscribeRealtime } from '../../lib/realtime';
 import { Modal } from '../../components/Modal';
@@ -36,6 +37,7 @@ export function OrderPage() {
   const { id = '' } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const { user } = useAuth();
+  const { isLite } = useLocationSettings();
   const [order, setOrder] = useState<Order | null>(null);
   const [menu, setMenu] = useState<MenuCategory[]>([]);
   const [frequent, setFrequent] = useState<FrequentProduct[]>([]);
@@ -336,14 +338,16 @@ export function OrderPage() {
           )}
           {canWrite && (
             <>
-              <button
-                type="button"
-                className="button-secondary button-compact"
-                onClick={() => void askForBill()}
-                disabled={tableActionBusy}
-              >
-                Pedir cuenta
-              </button>
+              {!isLite && (
+                <button
+                  type="button"
+                  className="button-secondary button-compact"
+                  onClick={() => void askForBill()}
+                  disabled={tableActionBusy}
+                >
+                  Pedir cuenta
+                </button>
+              )}
               <button
                 type="button"
                 className="button-secondary button-compact"
@@ -355,17 +359,19 @@ export function OrderPage() {
               >
                 Mover mesa
               </button>
-              <button
-                type="button"
-                className="button-secondary button-compact"
-                onClick={() => {
-                  setTableActionError(null);
-                  void ensureAreas();
-                  setMergeOpen(true);
-                }}
-              >
-                Unir mesa
-              </button>
+              {!isLite && (
+                <button
+                  type="button"
+                  className="button-secondary button-compact"
+                  onClick={() => {
+                    setTableActionError(null);
+                    void ensureAreas();
+                    setMergeOpen(true);
+                  }}
+                >
+                  Unir mesa
+                </button>
+              )}
               <button
                 type="button"
                 className="button-secondary button-compact is-danger"
@@ -419,7 +425,8 @@ export function OrderPage() {
         <section className="panel order-panel" aria-label="Detalle del pedido">
           <OrderItemsList
             pendingItems={pendingItems}
-            tickets={order.tickets}
+            tickets={isLite ? [] : order.tickets}
+            lite={isLite}
             canEdit={canWrite}
             busyItemId={busyItemId}
             onQuantityChange={(item, quantity) => void updateItem(item, { quantity })}
@@ -442,18 +449,20 @@ export function OrderPage() {
                 >
                   + Agregar producto
                 </button>
-                <button
-                  type="button"
-                  className="button-primary"
-                  onClick={() => void sendToKitchen()}
-                  disabled={sending || pendingQuantity === 0}
-                >
-                  {sending
-                    ? 'Enviando…'
-                    : pendingQuantity === 0
-                      ? 'No hay ítems nuevos'
-                      : `Enviar comanda (${pendingQuantity})`}
-                </button>
+                {!isLite && (
+                  <button
+                    type="button"
+                    className="button-primary"
+                    onClick={() => void sendToKitchen()}
+                    disabled={sending || pendingQuantity === 0}
+                  >
+                    {sending
+                      ? 'Enviando…'
+                      : pendingQuantity === 0
+                        ? 'No hay ítems nuevos'
+                        : `Enviar comanda (${pendingQuantity})`}
+                  </button>
+                )}
               </div>
             )}
           </div>
@@ -671,6 +680,7 @@ export function OrderPage() {
         >
           <BillPanel
             order={order}
+            lite={isLite}
             canCollect={canCollectPayments(user?.role ?? 'waiter')}
             onClose={() => setBillOpen(false)}
             onChanged={() => void loadOrder(false)}

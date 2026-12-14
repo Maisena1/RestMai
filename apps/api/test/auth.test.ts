@@ -18,7 +18,7 @@ describe('autenticación', () => {
     expect(response.statusCode).toBe(200);
 
     const staff = response.json() as Array<{ id: string; name: string; role: string }>;
-    expect(staff).toHaveLength(5);
+    expect(staff).toHaveLength(6);
     expect(staff[0]).toHaveProperty('role');
     expect(response.body).not.toContain('pin');
     expect(response.body).not.toContain(DEMO_USERS[0]!.pin);

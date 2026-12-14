@@ -31,13 +31,14 @@ export function createTestContext(realtime = new RealtimeHub()): TestContext {
   };
 }
 
-export type DemoUserIndex = 0 | 1 | 2 | 3 | 4;
+export type DemoUserIndex = 0 | 1 | 2 | 3 | 4 | 5;
 
 export const OWNER = 0;
 export const MANAGER = 1;
 export const WAITER = 2;
 export const KITCHEN = 3;
 export const CASHIER = 4;
+export const PROGRAMMER = 5;
 
 export async function loginAs(app: FastifyInstance, userIndex: DemoUserIndex): Promise<string> {
   const user = DEMO_USERS[userIndex];

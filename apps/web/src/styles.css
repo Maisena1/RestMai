@@ -29,6 +29,49 @@
   color-scheme: light;
 }
 
+/* Tema oscuro: solo cambia variables, las pantallas se adaptan solas. */
+:root[data-theme='dark'] {
+  --bg: #14110e;
+  --bg-deep: #1e1a15;
+  --surface: #211c16;
+  --surface-2: #27211a;
+  --ink: #f4ede2;
+  --ink-soft: #d8cec0;
+  --muted: #a79a89;
+  --line: #372f26;
+  --line-strong: #4c4134;
+  --accent: #f26a3d;
+  --accent-strong: #ff8257;
+  --accent-soft: #3a241b;
+  --green: #5cc28c;
+  --green-soft: #17301f;
+  --red: #f27a6e;
+  --red-soft: #391a17;
+  --amber: #e0b34d;
+  --amber-soft: #362b12;
+  --bar: #6fb3d6;
+  --bar-soft: #14262f;
+  --shadow-soft: 0 18px 50px -32px rgba(0, 0, 0, 0.85);
+  --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.03), 0 10px 30px -26px rgba(0, 0, 0, 0.85);
+  color-scheme: dark;
+}
+
+:root[data-theme='dark'] body {
+  background-image:
+    radial-gradient(circle at 10% 0%, rgba(242, 106, 61, 0.09), transparent 32%),
+    radial-gradient(circle at 92% 8%, rgba(92, 194, 140, 0.06), transparent 30%),
+    radial-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px);
+}
+
+:root[data-theme='dark'] .kds-ticket,
+:root[data-theme='dark'] .kds-ticket-skeleton {
+  background: var(--surface);
+}
+
+:root[data-theme='dark'] .kds-ticket-skeleton {
+  background-image: linear-gradient(90deg, var(--surface), var(--surface-2), var(--surface));
+}
+
 *,
 *::before,
 *::after {
@@ -5038,4 +5081,113 @@ textarea::placeholder {
   .dash-bar-hour {
     font-size: 0.5rem;
   }
+}
+
+/* ================================================================== */
+/* Configuracion y modo Lite (Fase 9)                                 */
+/* ================================================================== */
+
+.settings-page {
+  width: min(980px, 100%);
+}
+
+.settings-panel {
+  margin-bottom: 14px;
+}
+
+.settings-choice-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 10px;
+  margin-top: 10px;
+}
+
+.settings-choice {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  text-align: left;
+  cursor: pointer;
+}
+
+.settings-choice strong {
+  font-size: 0.92rem;
+}
+
+.settings-choice span {
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.settings-choice.is-active {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 2px var(--accent-soft);
+  background: var(--accent-soft);
+}
+
+.theme-swatch {
+  width: 100%;
+  height: 44px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+}
+
+.theme-swatch.is-light {
+  background: linear-gradient(135deg, #f5efe4, #fffdf8);
+}
+
+.theme-swatch.is-dark {
+  background: linear-gradient(135deg, #14110e, #27211a);
+}
+
+.settings-target {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 16px;
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+}
+
+.settings-target input {
+  width: 76px;
+  min-height: 34px;
+  text-align: center;
+}
+
+.settings-foot {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.bill-cash-closed {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 12px;
+  border: 1px solid rgba(201, 146, 33, 0.45);
+  border-radius: var(--radius-sm);
+  background: var(--amber-soft);
+}
+
+.bill-cash-closed h3 {
+  font-size: 0.86rem;
+}
+
+.bill-cash-closed p {
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+}
+
+.bill-cash-closed .bill-fields {
+  align-items: end;
 }

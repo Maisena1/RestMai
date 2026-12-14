@@ -296,6 +296,7 @@ export function getLocationSettings(
     locationId: row.id,
     locationName: row.name,
     prepTargetMinutes: row.prepTargetMinutes,
+    serviceMode: row.serviceMode,
   };
 }
 
@@ -307,7 +308,12 @@ export function updateLocationSettings(
 ): LocationSettings {
   const current = getLocationSettings(db, tenantId, locationId);
   db.update(locations)
-    .set({ prepTargetMinutes: input.prepTargetMinutes })
+    .set({
+      ...(input.prepTargetMinutes !== undefined
+        ? { prepTargetMinutes: input.prepTargetMinutes }
+        : {}),
+      ...(input.serviceMode !== undefined ? { serviceMode: input.serviceMode } : {}),
+    })
     .where(and(eq(locations.id, current.locationId), eq(locations.tenantId, tenantId)))
     .run();
   return getLocationSettings(db, tenantId, current.locationId);

@@ -8,5 +8,7 @@ export * from './kitchen';
 export * from './billing';
 export * from './stock';
 export * from './dashboard';
+export * from './settings';
+export * from './users';
 export * from './permissions';
 export * from './ids';

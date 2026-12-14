@@ -17,6 +17,8 @@ interface OrderItemsListProps {
   tickets: Ticket[];
   canEdit: boolean;
   busyItemId: string | null;
+  /** Modo Lite: sin comandas ni estaciones, todo queda en la mesa. */
+  lite?: boolean;
   onQuantityChange: (item: OrderItem, quantity: number) => void;
   onRemove: (item: OrderItem) => void;
   onNoteChange: (item: OrderItem, notes: string | null) => void;
@@ -174,13 +176,14 @@ export function OrderItemsList({
   tickets,
   canEdit,
   busyItemId,
+  lite = false,
   onQuantityChange,
   onRemove,
   onNoteChange,
 }: OrderItemsListProps) {
-  const visibleTickets = tickets.filter(
-    (ticket) => ticket.status !== 'cancelled' && ticket.items.length > 0,
-  );
+  const visibleTickets = lite
+    ? []
+    : tickets.filter((ticket) => ticket.status !== 'cancelled' && ticket.items.length > 0);
 
   if (pendingItems.length === 0 && visibleTickets.length === 0) {
     return (
@@ -196,7 +199,7 @@ export function OrderItemsList({
       {pendingItems.length > 0 && (
         <section className="order-group" aria-labelledby="pending-title">
           <div className="order-group-head">
-            <h2 id="pending-title">Para enviar</h2>
+            <h2 id="pending-title">{lite ? 'En la mesa' : 'Para enviar'}</h2>
             <span className="section-count">{pendingItems.length}</span>
           </div>
           <ul className="order-list">

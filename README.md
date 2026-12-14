@@ -4,9 +4,10 @@ Sistema de gestión para restaurantes, bares y cafeterías: pedidos por mesa, co
 barra, cobros, control de stock y dashboard del dueño. Funciona sin internet y sincroniza al
 volver la conexión.
 
-> **Estado: Fase 8 completada.** Sistema completo: salón y comandero, cocina en tiempo real,
-> cobros mixtos, caja con arqueo, comprobante no fiscal PDF, stock con recetas, modo offline con
-> sincronización sin duplicados, panel del dueño y despliegue documentado con backups automáticos.
+> **Estado: Fase 9 completada.** Sistema completo con dos modos de operación por local: **Completo**
+> (restaurante con cocina, barra y KDS) y **Lite** (cafetería chica: pedido directo en la mesa,
+> sin pantalla de cocina y cobro simple con medio de pago). Configuración con tema claro/oscuro y
+> usuarios con recuperación de PIN a cargo del rol programador.
 
 ## Stack
 
@@ -56,13 +57,14 @@ producción.
 
 Usuarios demo (el PIN se escribe en el teclado numérico del login):
 
-| Usuario   | Rol       | PIN  |
-| --------- | --------- | ---- |
-| Valentina | Dueña     | 1234 |
-| Martín    | Encargado | 2345 |
-| Lucía     | Moza      | 3456 |
-| Diego     | Cocina    | 4567 |
-| Carolina  | Caja      | 5678 |
+| Usuario   | Rol          | PIN  |
+| --------- | ------------ | ---- |
+| Valentina | Dueña        | 1234 |
+| Martín    | Encargado    | 2345 |
+| Lucía     | Moza         | 3456 |
+| Diego     | Cocina       | 4567 |
+| Carolina  | Caja         | 5678 |
+| Sofía     | Programadora | 9999 |
 
 Los PIN se guardan hasheados con `scrypt` y sal individual. **Estos usuarios son solo para
 desarrollo**: un local real debe crear los suyos. El archivo `data/` está ignorado por git. Para
@@ -93,23 +95,24 @@ Todas son opcionales en desarrollo; se leen desde un `.env` en la raíz (ver `.e
 
 ## Scripts
 
-| Comando              | Qué hace                                                          |
-| -------------------- | ----------------------------------------------------------------- |
-| `npm run dev:all`    | Levanta API y web juntas (detecta `print-agent` automáticamente). |
-| `npm run dev:api`    | Solo la API, con recarga en caliente.                             |
-| `npm run dev:web`    | Solo el frontend (Vite).                                          |
-| `npm run dev:agent`  | Servicio de impresión (placeholder hasta crear `print-agent`).    |
-| `npm run db:migrate` | Aplica las migraciones de Drizzle.                                |
-| `npm run db:seed`    | Carga/actualiza los datos demo (idempotente).                     |
-| `npm run db:backup`  | Copia segura de la base SQLite con la API de backup.              |
-| `npm run db:reset`   | Borra la base, migra y vuelve a sembrar.                          |
-| `npm test`           | Tests de todos los workspaces con Vitest.                         |
-| `npm run typecheck`  | Chequeo de tipos de todos los workspaces.                         |
-| `npm run lint`       | ESLint + Prettier (solo verifica).                                |
-| `npm run format`     | Prettier sobre todo el repo.                                      |
-| `npm run build`      | Build/typecheck de todos los workspaces.                          |
-| `npm run icons`      | Regenera los íconos PNG de la PWA.                                |
-| `npm run setup`      | Migraciones + seed.                                               |
+| Comando                                     | Qué hace                                                          |
+| ------------------------------------------- | ----------------------------------------------------------------- |
+| `npm run dev:all`                           | Levanta API y web juntas (detecta `print-agent` automáticamente). |
+| `npm run dev:api`                           | Solo la API, con recarga en caliente.                             |
+| `npm run dev:web`                           | Solo el frontend (Vite).                                          |
+| `npm run dev:agent`                         | Servicio de impresión (placeholder hasta crear `print-agent`).    |
+| `npm run db:migrate`                        | Aplica las migraciones de Drizzle.                                |
+| `npm run db:seed`                           | Carga/actualiza los datos demo (idempotente).                     |
+| `npm run db:backup`                         | Copia segura de la base SQLite con la API de backup.              |
+| `npm run user:reset-pin -- <usuario> <pin>` | Rescate: cambia el PIN sin poder entrar.                          |
+| `npm run db:reset`                          | Borra la base, migra y vuelve a sembrar.                          |
+| `npm test`                                  | Tests de todos los workspaces con Vitest.                         |
+| `npm run typecheck`                         | Chequeo de tipos de todos los workspaces.                         |
+| `npm run lint`                              | ESLint + Prettier (solo verifica).                                |
+| `npm run format`                            | Prettier sobre todo el repo.                                      |
+| `npm run build`                             | Build/typecheck de todos los workspaces.                          |
+| `npm run icons`                             | Regenera los íconos PNG de la PWA.                                |
+| `npm run setup`                             | Migraciones + seed.                                               |
 
 ### `dev:all`
 
@@ -222,6 +225,8 @@ Formato de error uniforme: `{"error": {"code": "CODIGO", "message": "Texto para 
 | GET    | `/api/settings`                  | autenticado      | Ajustes del local (objetivo de preparación).          |
 | PATCH  | `/api/settings`                  | `catalog:write`  | Edita el objetivo de preparación en minutos.          |
 | GET    | `/api/dashboard`                 | `dashboard:read` | Ventas del día, series, ranking y alertas del local.  |
+| GET    | `/api/users`                     | `users:read`     | Usuarios del tenant (solo programador).               |
+| PATCH  | `/api/users/:id/pin`             | `users:write`    | Resetea el PIN de un usuario.                         |
 | WS     | `/ws?token=<JWT>`                | autenticado      | Eventos en vivo del local (mesas, pedidos, cocina).   |
 
 Las rutas privadas esperan `Authorization: Bearer <token>`. El token vence a las 12 horas y la web
@@ -363,5 +368,8 @@ CI (`.github/workflows/ci.yml`) corre lint, typecheck y tests en cada push/PR.
   tokens, rate limiting global y de login, backups automáticos con la API de backup de SQLite,
   test end-to-end del flujo crítico, configuración de nginx/systemd y README con despliegue,
   arquitectura y alta de locales.
+- **Extra - Modos Completo/Lite, Configuración y programador (completada):** modo de servicio por
+  local, pantalla Configuración con tema claro/oscuro, cobro Lite simplificado con apertura de caja
+  desde el cobro, rol programador con reset de PIN y comando de rescate.
 
 Decisiones de implementación: [`docs/decisiones.md`](docs/decisiones.md).

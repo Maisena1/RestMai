@@ -52,6 +52,10 @@ export const locations = sqliteTable(
     timezone: text('timezone').notNull().default('America/Argentina/Buenos_Aires'),
     /** Minutos objetivo para preparar una comanda antes de marcarla demorada. */
     prepTargetMinutes: integer('prep_target_minutes').notNull().default(15),
+    /** Completo (restaurante) o Lite (cafetería chica, sin cocina). */
+    serviceMode: text('service_mode', { enum: ['full', 'lite'] })
+      .notNull()
+      .default('full'),
     createdAt: createdAt(),
   },
   (table) => [index('locations_tenant_idx').on(table.tenantId)],
@@ -166,7 +170,7 @@ export const users = sqliteTable(
     name: text('name').notNull(),
     username: text('username').notNull(),
     role: text('role', {
-      enum: ['owner', 'manager', 'waiter', 'kitchen', 'cashier'],
+      enum: ['owner', 'manager', 'waiter', 'kitchen', 'cashier', 'programmer'],
     }).notNull(),
     /** Hash scrypt del PIN. El PIN en claro nunca se guarda. */
     pinHash: text('pin_hash').notNull(),

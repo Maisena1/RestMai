@@ -41,9 +41,11 @@ interface BillPanelProps {
   canCollect: boolean;
   onClose: () => void;
   onChanged: () => void;
+  /** Modo Lite: monto total + medio de pago, sin división ni propina. */
+  lite?: boolean;
 }
 
-export function BillPanel({ order, canCollect, onClose, onChanged }: BillPanelProps) {
+export function BillPanel({ order, canCollect, onClose, onChanged, lite = false }: BillPanelProps) {
   const [bill, setBill] = useState<BillSummary | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [errorMessage, setErrorMessage] = useState('');
@@ -56,6 +58,8 @@ export function BillPanel({ order, canCollect, onClose, onChanged }: BillPanelPr
   const [parts, setParts] = useState(2);
   const [selectedLines, setSelectedLines] = useState<string[]>([]);
   const [showReceipt, setShowReceipt] = useState(false);
+  const [cashClosed, setCashClosed] = useState(false);
+  const [openingAmount, setOpeningAmount] = useState('');
 
   const loadBill = useCallback(async () => {
     try {
@@ -81,6 +85,16 @@ export function BillPanel({ order, canCollect, onClose, onChanged }: BillPanelPr
   const dueCents = bill?.dueCents ?? 0;
   const amountCents = parsePesos(amount);
   const tipCents = parsePesos(tip) ?? 0;
+  const methods = lite
+    ? METHODS.filter((value) => value === 'cash' || value === 'card' || value === 'transfer')
+    : METHODS;
+
+  // En Lite el monto viene listo con el total de la mesa.
+  useEffect(() => {
+    if (!lite || !bill || bill.orderStatus !== 'open' || amount !== '') return;
+    setAmount(toPesos(bill.dueCents));
+  }, [lite, bill, amount]);
+
   const equalParts = useMemo(() => splitEvenly(dueCents, parts), [dueCents, parts]);
   const selectedTotalCents = useMemo(() => {
     if (!bill) return 0;
@@ -104,34 +118,67 @@ export function BillPanel({ order, canCollect, onClose, onChanged }: BillPanelPr
     );
   }
 
-  async function submitPayment() {
-    if (!canSubmit || amountCents === null) return;
+  async function registerPayment(value: number) {
     setBusy(true);
     setErrorMessage('');
     try {
       const result = await api.orders.addPayment(order.id, {
         method,
-        amountCents,
-        tipCents,
-        reference: reference.trim() || null,
+        amountCents: value,
+        tipCents: lite ? 0 : tipCents,
+        reference: lite ? null : reference.trim() || null,
       });
       setBill(result.bill);
       setAmount('');
       setTip('');
       setReference('');
       setSelectedLines([]);
+      setCashClosed(false);
       setNotice({
         kind: 'success',
         text: result.closed
           ? 'Mesa cobrada y cerrada. ¡Listo!'
-          : `Pago registrado: ${formatCents(amountCents)}`,
+          : `Pago registrado: ${formatCents(value)}`,
       });
       if (result.closed) setShowReceipt(true);
       onChanged();
     } catch (error) {
+      if (error instanceof ApiError && error.code === 'CASH_SESSION_CLOSED') {
+        // La caja está cerrada: se ofrece abrir una nueva y cobrar.
+        setCashClosed(true);
+      } else {
+        setNotice({
+          kind: 'error',
+          text: error instanceof ApiError ? error.message : 'No pudimos registrar el pago.',
+        });
+      }
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function submitPayment() {
+    if (!canSubmit || amountCents === null) return;
+    await registerPayment(amountCents);
+  }
+
+  async function openCashAndPay() {
+    const cents = parsePesos(openingAmount);
+    if (cents === null || cents < 0) {
+      setNotice({ kind: 'error', text: 'Ingresá el fondo inicial de la caja nueva.' });
+      return;
+    }
+    setBusy(true);
+    try {
+      await api.cash.open(cents);
+      setCashClosed(false);
+      setOpeningAmount('');
+      const value = amountCents !== null && amountCents > 0 ? amountCents : dueCents;
+      await registerPayment(value);
+    } catch (error) {
       setNotice({
         kind: 'error',
-        text: error instanceof ApiError ? error.message : 'No pudimos registrar el pago.',
+        text: error instanceof ApiError ? error.message : 'No pudimos abrir la caja.',
       });
     } finally {
       setBusy(false);
@@ -246,73 +293,75 @@ export function BillPanel({ order, canCollect, onClose, onChanged }: BillPanelPr
 
           {canCollect && bill.orderStatus === 'open' && (
             <>
-              <div className="bill-split">
-                <div className="bill-split-block">
-                  <h3>Dividir en partes iguales</h3>
-                  <div className="bill-split-row">
-                    <input
-                      type="number"
-                      min={2}
-                      max={20}
-                      value={parts}
-                      onChange={(event) =>
-                        setParts(Math.min(20, Math.max(2, Number(event.target.value) || 2)))
-                      }
-                      aria-label="Cantidad de partes"
-                    />
-                    <span>partes</span>
-                    <div className="bill-split-chips">
-                      {equalParts.amountsCents.slice(0, 6).map((value, index) => (
+              {!lite && (
+                <div className="bill-split">
+                  <div className="bill-split-block">
+                    <h3>Dividir en partes iguales</h3>
+                    <div className="bill-split-row">
+                      <input
+                        type="number"
+                        min={2}
+                        max={20}
+                        value={parts}
+                        onChange={(event) =>
+                          setParts(Math.min(20, Math.max(2, Number(event.target.value) || 2)))
+                        }
+                        aria-label="Cantidad de partes"
+                      />
+                      <span>partes</span>
+                      <div className="bill-split-chips">
+                        {equalParts.amountsCents.slice(0, 6).map((value, index) => (
+                          <button
+                            key={index}
+                            type="button"
+                            className="chip"
+                            onClick={() => setAmount(toPesos(value))}
+                          >
+                            {formatCents(value)}
+                          </button>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+
+                  <div className="bill-split-block">
+                    <h3>Dividir por ítems</h3>
+                    <p className="muted">
+                      Tocá los ítems de una persona para sumarlos.
+                      {selectedLines.length > 0 && (
+                        <>
+                          {' '}
+                          Seleccionado: <strong>{formatCents(selectedTotalCents)}</strong>
+                        </>
+                      )}
+                    </p>
+                    <div className="bill-line-picks">
+                      {bill.lines.map((line) => (
                         <button
-                          key={index}
+                          key={line.id}
                           type="button"
-                          className="chip"
-                          onClick={() => setAmount(toPesos(value))}
+                          className={`chip ${selectedLines.includes(line.id) ? 'is-active' : ''}`}
+                          onClick={() => toggleLine(line.id)}
                         >
-                          {formatCents(value)}
+                          {line.quantity}× {line.productName}
                         </button>
                       ))}
                     </div>
+                    <button
+                      type="button"
+                      className="button-small"
+                      disabled={selectedLines.length === 0}
+                      onClick={() => setAmount(toPesos(Math.min(selectedTotalCents, dueCents)))}
+                    >
+                      Usar {formatCents(Math.min(selectedTotalCents, dueCents))}
+                    </button>
                   </div>
                 </div>
-
-                <div className="bill-split-block">
-                  <h3>Dividir por ítems</h3>
-                  <p className="muted">
-                    Tocá los ítems de una persona para sumarlos.
-                    {selectedLines.length > 0 && (
-                      <>
-                        {' '}
-                        Seleccionado: <strong>{formatCents(selectedTotalCents)}</strong>
-                      </>
-                    )}
-                  </p>
-                  <div className="bill-line-picks">
-                    {bill.lines.map((line) => (
-                      <button
-                        key={line.id}
-                        type="button"
-                        className={`chip ${selectedLines.includes(line.id) ? 'is-active' : ''}`}
-                        onClick={() => toggleLine(line.id)}
-                      >
-                        {line.quantity}× {line.productName}
-                      </button>
-                    ))}
-                  </div>
-                  <button
-                    type="button"
-                    className="button-small"
-                    disabled={selectedLines.length === 0}
-                    onClick={() => setAmount(toPesos(Math.min(selectedTotalCents, dueCents)))}
-                  >
-                    Usar {formatCents(Math.min(selectedTotalCents, dueCents))}
-                  </button>
-                </div>
-              </div>
+              )}
 
               <div className="bill-form">
                 <div className="bill-methods" role="radiogroup" aria-label="Método de pago">
-                  {METHODS.map((value) => (
+                  {methods.map((value) => (
                     <button
                       key={value}
                       type="button"
@@ -336,59 +385,100 @@ export function BillPanel({ order, canCollect, onClose, onChanged }: BillPanelPr
                       onChange={(event) => setAmount(event.target.value)}
                     />
                   </label>
-                  <label>
-                    <span>Propina</span>
-                    <input
-                      inputMode="decimal"
-                      placeholder="0,00"
-                      value={tip}
-                      onChange={(event) => setTip(event.target.value)}
-                    />
-                  </label>
-                  <label>
-                    <span>Referencia</span>
-                    <input
-                      placeholder="Cupón, transferencia…"
-                      value={reference}
-                      onChange={(event) => setReference(event.target.value)}
-                    />
-                  </label>
+                  {!lite && (
+                    <>
+                      <label>
+                        <span>Propina</span>
+                        <input
+                          inputMode="decimal"
+                          placeholder="0,00"
+                          value={tip}
+                          onChange={(event) => setTip(event.target.value)}
+                        />
+                      </label>
+                      <label>
+                        <span>Referencia</span>
+                        <input
+                          placeholder="Cupón, transferencia…"
+                          value={reference}
+                          onChange={(event) => setReference(event.target.value)}
+                        />
+                      </label>
+                    </>
+                  )}
                 </div>
 
-                <div className="bill-tip-row">
-                  <span>Propina rápida:</span>
-                  {TIP_PERCENTS.map((percent) => (
+                {!lite && (
+                  <div className="bill-tip-row">
+                    <span>Propina rápida:</span>
+                    {TIP_PERCENTS.map((percent) => (
+                      <button
+                        key={percent}
+                        type="button"
+                        className="chip"
+                        onClick={() =>
+                          setTip(
+                            percent === 0 ? '' : toPesos(tipFromPercent(bill.totalCents, percent)),
+                          )
+                        }
+                      >
+                        {percent === 0 ? 'Sin propina' : `${percent}%`}
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {cashClosed ? (
+                  <div className="bill-cash-closed">
+                    <h3>La caja está cerrada</h3>
+                    <p>¿Querés abrir una caja nueva para cobrar esta mesa?</p>
+                    <div className="bill-fields">
+                      <label>
+                        <span>Fondo inicial</span>
+                        <input
+                          inputMode="decimal"
+                          placeholder="0,00"
+                          value={openingAmount}
+                          onChange={(event) => setOpeningAmount(event.target.value)}
+                        />
+                      </label>
+                      <button
+                        type="button"
+                        className="button-primary"
+                        onClick={() => void openCashAndPay()}
+                        disabled={busy}
+                      >
+                        {busy ? 'Abriendo…' : 'Abrir caja y cobrar'}
+                      </button>
+                    </div>
                     <button
-                      key={percent}
                       type="button"
-                      className="chip"
-                      onClick={() =>
-                        setTip(
-                          percent === 0 ? '' : toPesos(tipFromPercent(bill.totalCents, percent)),
-                        )
-                      }
+                      className="link-button"
+                      onClick={() => setCashClosed(false)}
                     >
-                      {percent === 0 ? 'Sin propina' : `${percent}%`}
+                      Ahora no
                     </button>
-                  ))}
-                </div>
-
-                <button
-                  type="button"
-                  className="button-primary bill-submit"
-                  disabled={!canSubmit}
-                  onClick={() => void submitPayment()}
-                >
-                  {busy
-                    ? 'Registrando…'
-                    : amountCents !== null && amountCents > 0
-                      ? `Cobrar ${formatCents(amountCents)}`
-                      : 'Cobrar'}
-                </button>
-                {amountCents !== null && amountCents > dueCents && (
-                  <p className="bill-hint is-error">
-                    El importe supera lo que falta ({formatCents(dueCents)}).
-                  </p>
+                  </div>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      className="button-primary bill-submit"
+                      disabled={!canSubmit}
+                      onClick={() => void submitPayment()}
+                    >
+                      {busy
+                        ? 'Registrando…'
+                        : amountCents !== null && amountCents > 0
+                          ? `Cobrar ${formatCents(amountCents)}`
+                          : 'Cobrar'}
+                    </button>
+                    {amountCents !== null && amountCents > dueCents && (
+                      <p className="bill-hint is-error">
+                        El importe supera lo que falta ({formatCents(dueCents)}).
+                      </p>
+                    )}
+                  </>
                 )}
               </div>
             </>

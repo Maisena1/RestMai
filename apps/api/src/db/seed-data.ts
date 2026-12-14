@@ -218,7 +218,7 @@ export const modifierId = (index: number): string => seedUuid('6d0f0000', index 
 /* Usuarios demo                                                       */
 /* ------------------------------------------------------------------ */
 
-export type DemoUserRole = 'owner' | 'manager' | 'waiter' | 'kitchen' | 'cashier';
+export type DemoUserRole = 'owner' | 'manager' | 'waiter' | 'kitchen' | 'cashier' | 'programmer';
 
 export interface DemoUser {
   name: string;
@@ -234,6 +234,7 @@ export const DEMO_USERS: readonly DemoUser[] = [
   { name: 'Lucía Fernández', username: 'lucia', role: 'waiter', pin: '3456' },
   { name: 'Diego Sosa', username: 'diego', role: 'kitchen', pin: '4567' },
   { name: 'Carolina Paz', username: 'carolina', role: 'cashier', pin: '5678' },
+  { name: 'Sofía Ruiz', username: 'sofia', role: 'programmer', pin: '9999' },
 ];
 
 /* ------------------------------------------------------------------ */

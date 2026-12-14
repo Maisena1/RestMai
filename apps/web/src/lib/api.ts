@@ -32,6 +32,8 @@ import type {
   StockMovement,
   StockMovementInput,
   UpdateOrderItemInput,
+  UpdateSettingsInput,
+  UserSummary,
 } from '@restmai/shared';
 
 import { createId } from '@restmai/shared';
@@ -274,11 +276,16 @@ export const api = {
   },
   settings: {
     get: () => request<LocationSettings>('/settings'),
-    update: (prepTargetMinutes: number) =>
+    update: (input: UpdateSettingsInput) =>
       request<LocationSettings>('/settings', {
         method: 'PATCH',
-        body: { prepTargetMinutes },
+        body: input,
       }),
+  },
+  users: {
+    list: () => request<UserSummary[]>('/users'),
+    resetPin: (id: string, pin: string) =>
+      request<UserSummary>(`/users/${id}/pin`, { method: 'PATCH', body: { pin } }),
   },
   categories: {
     list: () => request<Category[]>('/categories'),
