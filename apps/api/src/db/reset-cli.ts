@@ -12,5 +12,5 @@ const result = seedDatabase(db);
 
 console.log(`[db:reset] Base recreada en ${config.databasePath}`);
 console.log(
-  `[db:reset] ${result.categories} categorías, ${result.products} productos, ${result.tables} mesas.`,
+  `[db:reset] ${result.categories} categorías, ${result.products} productos, ${result.tables} mesas, ${result.users} usuarios, ${result.modifierGroups} grupos de modificadores.`,
 );

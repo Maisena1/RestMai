@@ -1,22 +1,42 @@
 import { count } from 'drizzle-orm';
 import type { AppDatabase } from './client';
+import { hashPin } from '../auth/pin';
 import {
   DEMO_AREAS,
   DEMO_CATEGORIES,
   DEMO_LOCATION,
+  DEMO_MODIFIER_GROUPS,
   DEMO_PRODUCTS,
+  DEMO_PRODUCT_MODIFIER_GROUPS,
   DEMO_TABLES,
   DEMO_TENANT,
+  DEMO_USERS,
   categoryId,
+  modifierGroupId,
+  modifierId,
   productId,
   tableId,
+  userId,
 } from './seed-data';
-import { areas, categories, locations, products, tables, tenants } from './schema';
+import {
+  areas,
+  categories,
+  locations,
+  modifierGroups,
+  modifiers,
+  productModifierGroups,
+  products,
+  tables,
+  tenants,
+  users,
+} from './schema';
 
 export interface SeedResult {
   categories: number;
   products: number;
   tables: number;
+  users: number;
+  modifierGroups: number;
 }
 
 /**
@@ -24,6 +44,44 @@ export interface SeedResult {
  */
 export function seedDatabase(db: AppDatabase): SeedResult {
   const categoryByKey = new Map(DEMO_CATEGORIES.map((category) => [category.key, category]));
+
+  const groupIndexByKey = new Map(
+    DEMO_MODIFIER_GROUPS.map((group, index) => [group.key, index] as const),
+  );
+
+  let modifierCursor = 0;
+  const modifierRows = DEMO_MODIFIER_GROUPS.flatMap((group, groupIndex) =>
+    group.modifiers.map((modifier, modifierIndex) => ({
+      id: modifierId(modifierCursor++),
+      tenantId: DEMO_TENANT.id,
+      groupId: modifierGroupId(groupIndex),
+      name: modifier.name,
+      priceCents: modifier.priceCents,
+      sortOrder: (modifierIndex + 1) * 10,
+    })),
+  );
+
+  const productIndexByName = new Map(DEMO_PRODUCTS.map((product, index) => [product.name, index]));
+  const productGroupRows = Object.entries(DEMO_PRODUCT_MODIFIER_GROUPS).flatMap(
+    ([productName, groupKeys]) => {
+      const productIndex = productIndexByName.get(productName);
+      if (productIndex === undefined) {
+        throw new Error(`Producto inexistente en los modificadores demo: ${productName}`);
+      }
+      return groupKeys.map((groupKey, index) => {
+        const groupIndex = groupIndexByKey.get(groupKey);
+        if (groupIndex === undefined) {
+          throw new Error(`Grupo de modificadores inexistente en el seed: ${groupKey}`);
+        }
+        return {
+          tenantId: DEMO_TENANT.id,
+          productId: productId(productIndex),
+          groupId: modifierGroupId(groupIndex),
+          sortOrder: index * 10,
+        };
+      });
+    },
+  );
 
   db.transaction((tx) => {
     tx.insert(tenants).values(DEMO_TENANT).onConflictDoNothing().run();
@@ -93,15 +151,62 @@ export function seedDatabase(db: AppDatabase): SeedResult {
       )
       .onConflictDoNothing()
       .run();
+
+    tx.insert(users)
+      .values(
+        DEMO_USERS.map((user, index) => {
+          const { hash, salt } = hashPin(user.pin);
+          return {
+            id: userId(index),
+            tenantId: DEMO_TENANT.id,
+            locationId: DEMO_LOCATION.id,
+            name: user.name,
+            username: user.username,
+            role: user.role,
+            pinHash: hash,
+            pinSalt: salt,
+            pinLength: user.pin.length,
+          };
+        }),
+      )
+      .onConflictDoNothing()
+      .run();
+
+    tx.insert(modifierGroups)
+      .values(
+        DEMO_MODIFIER_GROUPS.map((group, index) => ({
+          id: modifierGroupId(index),
+          tenantId: DEMO_TENANT.id,
+          name: group.name,
+          minSelect: group.minSelect,
+          maxSelect: group.maxSelect,
+          required: group.required,
+          sortOrder: group.sortOrder,
+        })),
+      )
+      .onConflictDoNothing()
+      .run();
+
+    if (modifierRows.length > 0) {
+      tx.insert(modifiers).values(modifierRows).onConflictDoNothing().run();
+    }
+
+    if (productGroupRows.length > 0) {
+      tx.insert(productModifierGroups).values(productGroupRows).onConflictDoNothing().run();
+    }
   });
 
   const [categoryCount] = db.select({ value: count() }).from(categories).all();
   const [productCount] = db.select({ value: count() }).from(products).all();
   const [tableCount] = db.select({ value: count() }).from(tables).all();
+  const [userCount] = db.select({ value: count() }).from(users).all();
+  const [modifierGroupCount] = db.select({ value: count() }).from(modifierGroups).all();
 
   return {
     categories: categoryCount?.value ?? 0,
     products: productCount?.value ?? 0,
     tables: tableCount?.value ?? 0,
+    users: userCount?.value ?? 0,
+    modifierGroups: modifierGroupCount?.value ?? 0,
   };
 }

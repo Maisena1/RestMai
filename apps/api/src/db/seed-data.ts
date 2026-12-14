@@ -210,3 +210,108 @@ export const DEMO_TABLES: readonly DemoTable[] = [
 export const categoryId = (index: number): string => seedUuid('ca7e0000', index + 1);
 export const productId = (index: number): string => seedUuid('b0b00000', index + 1);
 export const tableId = (index: number): string => seedUuid('ab1e0000', index + 1);
+export const userId = (index: number): string => seedUuid('05e00000', index + 1);
+export const modifierGroupId = (index: number): string => seedUuid('6d000000', index + 1);
+export const modifierId = (index: number): string => seedUuid('6d0f0000', index + 1);
+
+/* ------------------------------------------------------------------ */
+/* Usuarios demo                                                       */
+/* ------------------------------------------------------------------ */
+
+export type DemoUserRole = 'owner' | 'manager' | 'waiter' | 'kitchen' | 'cashier';
+
+export interface DemoUser {
+  name: string;
+  username: string;
+  role: DemoUserRole;
+  /** PIN de demo en claro; el seed lo guarda hasheado con scrypt. */
+  pin: string;
+}
+
+export const DEMO_USERS: readonly DemoUser[] = [
+  { name: 'Valentina Rossi', username: 'valentina', role: 'owner', pin: '1234' },
+  { name: 'Martín Gómez', username: 'martin', role: 'manager', pin: '2345' },
+  { name: 'Lucía Fernández', username: 'lucia', role: 'waiter', pin: '3456' },
+  { name: 'Diego Sosa', username: 'diego', role: 'kitchen', pin: '4567' },
+  { name: 'Carolina Paz', username: 'carolina', role: 'cashier', pin: '5678' },
+];
+
+/* ------------------------------------------------------------------ */
+/* Modificadores demo                                                  */
+/* ------------------------------------------------------------------ */
+
+export interface DemoModifier {
+  name: string;
+  priceCents: number;
+}
+
+export interface DemoModifierGroup {
+  key: 'cooking' | 'removals' | 'extras';
+  name: string;
+  minSelect: number;
+  maxSelect: number;
+  required: boolean;
+  sortOrder: number;
+  modifiers: readonly DemoModifier[];
+}
+
+export const DEMO_MODIFIER_GROUPS: readonly DemoModifierGroup[] = [
+  {
+    key: 'cooking',
+    name: 'Punto de cocción',
+    minSelect: 1,
+    maxSelect: 1,
+    required: true,
+    sortOrder: 10,
+    modifiers: [
+      { name: 'Jugoso', priceCents: 0 },
+      { name: 'A punto', priceCents: 0 },
+      { name: 'Cocido', priceCents: 0 },
+    ],
+  },
+  {
+    key: 'removals',
+    name: 'Sin ingredientes',
+    minSelect: 0,
+    maxSelect: 3,
+    required: false,
+    sortOrder: 20,
+    modifiers: [
+      { name: 'Sin cebolla', priceCents: 0 },
+      { name: 'Sin queso', priceCents: 0 },
+      { name: 'Sin tomate', priceCents: 0 },
+    ],
+  },
+  {
+    key: 'extras',
+    name: 'Extras',
+    minSelect: 0,
+    maxSelect: 3,
+    required: false,
+    sortOrder: 30,
+    modifiers: [
+      { name: 'Huevo frito', priceCents: 150000 },
+      { name: 'Queso extra', priceCents: 120000 },
+      { name: 'Papas extra', priceCents: 250000 },
+    ],
+  },
+];
+
+/**
+ * Grupos de modificadores que se asignan a cada producto del menú demo.
+ * Se indexa por el nombre del producto para que sea legible.
+ */
+export const DEMO_PRODUCT_MODIFIER_GROUPS: Readonly<
+  Record<string, readonly DemoModifierGroup['key'][]>
+> = {
+  'Bife de chorizo 450 g': ['cooking', 'extras'],
+  'Milanesa napolitana': ['cooking', 'removals', 'extras'],
+  'Milanesa a caballo': ['cooking', 'extras'],
+  'Pollo al ajillo': ['cooking', 'removals'],
+  'Fetuccini a la bolognesa': ['removals'],
+  'Sorrentinos de jamón y queso': ['removals'],
+  'Ñoquis con pesto': ['removals'],
+  'Pizza muzzarella': ['removals', 'extras'],
+  'Pizza napolitana': ['removals', 'extras'],
+  'Pizza de rúcula y jamón crudo': ['removals', 'extras'],
+};

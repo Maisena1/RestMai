@@ -1,9 +1,13 @@
 import type { FastifyInstance, FastifyReply } from 'fastify';
 import Fastify from 'fastify';
 import cors from '@fastify/cors';
+import jwt from '@fastify/jwt';
 import type { HealthResponse } from '@restmai/shared';
-import { APP_VERSION } from './config';
+import { APP_VERSION, config } from './config';
 import type { DatabaseConnection } from './db/client';
+import { HttpError, type ApiErrorPayload } from './lib/errors';
+import { authRoutes } from './routes/auth.routes';
+import { catalogRoutes } from './routes/catalog.routes';
 
 export interface BuildAppOptions {
   connection: DatabaseConnection;
@@ -20,6 +24,45 @@ export function buildApp({ connection, logger = false }: BuildAppOptions): Fasti
 
   // En local la web corre en otro puerto (Vite). En producción se restringe.
   app.register(cors, { origin: true });
+  app.register(jwt, { secret: config.jwtSecret });
+
+  app.setErrorHandler((error, request, reply) => {
+    if (error instanceof HttpError) {
+      const payload: ApiErrorPayload = {
+        error: { code: error.code, message: error.message, details: error.details },
+      };
+      return reply.code(error.statusCode).send(payload);
+    }
+
+    if (typeof error === 'object' && error !== null) {
+      const candidate = error as { statusCode?: unknown; code?: unknown };
+      if (typeof candidate.statusCode === 'number' && candidate.statusCode < 500) {
+        const payload: ApiErrorPayload = {
+          error: {
+            code: typeof candidate.code === 'string' ? candidate.code : 'BAD_REQUEST',
+            message: 'La solicitud no es válida',
+          },
+        };
+        return reply.code(candidate.statusCode).send(payload);
+      }
+    }
+
+    request.log.error({ err: error }, 'Error no controlado');
+    const payload: ApiErrorPayload = {
+      error: { code: 'INTERNAL_ERROR', message: 'Ocurrió un error inesperado' },
+    };
+    return reply.code(500).send(payload);
+  });
+
+  app.setNotFoundHandler((_request, reply) => {
+    const payload: ApiErrorPayload = {
+      error: { code: 'NOT_FOUND', message: 'La ruta solicitada no existe' },
+    };
+    return reply.code(404).send(payload);
+  });
+
+  app.register(authRoutes(connection.db), { prefix: '/api/auth' });
+  app.register(catalogRoutes(connection.db), { prefix: '/api' });
 
   app.get('/health', async (_request, reply: FastifyReply) => {
     const { sqlite } = connection;
@@ -42,10 +85,22 @@ export function buildApp({ connection, logger = false }: BuildAppOptions): Fasti
       try {
         const row = sqlite
           .prepare(
-            'SELECT (SELECT COUNT(*) FROM categories) AS categories, (SELECT COUNT(*) FROM products) AS products, (SELECT COUNT(*) FROM "tables") AS tables',
+            'SELECT (SELECT COUNT(*) FROM categories) AS categories, (SELECT COUNT(*) FROM products) AS products, (SELECT COUNT(*) FROM "tables") AS tables, (SELECT COUNT(*) FROM users) AS users, (SELECT COUNT(*) FROM modifier_groups) AS modifierGroups',
           )
-          .get() as { categories: number; products: number; tables: number };
-        seed = { categories: row.categories, products: row.products, tables: row.tables };
+          .get() as {
+          categories: number;
+          products: number;
+          tables: number;
+          users: number;
+          modifierGroups: number;
+        };
+        seed = {
+          categories: row.categories,
+          products: row.products,
+          tables: row.tables,
+          users: row.users,
+          modifierGroups: row.modifierGroups,
+        };
       } catch {
         // Todavía no corrieron las migraciones: la API igual responde.
         seed = null;

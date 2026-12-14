@@ -4,8 +4,10 @@ Sistema de gestión para restaurantes, bares y cafeterías: pedidos por mesa, co
 barra, cobros, control de stock y dashboard del dueño. Funciona sin internet y sincroniza al
 volver la conexión.
 
-> **Estado: Fase 0 completada.** Monorepo, base SQLite con migraciones y seed, web PWA, API con
-> `/health`, tests y CI. El servicio de impresión llega en la Fase 4.
+> **Estado: Fase 1 completada.** Login con PIN y roles, permisos por rol y catálogo completo
+> (categorías, productos y grupos de modificadores) con su administración web. El menú del mozo ya
+> muestra precios y opciones. La toma de pedidos por mesa llega en la Fase 2; la impresión, en la
+> Fase 4.
 
 ## Stack
 
@@ -50,12 +52,39 @@ producción.
 - 1 local demo ("RestMai Demo" — "Casa Central").
 - 7 categorías y 20 productos con precio en centavos y estación (cocina/barra).
 - 2 áreas (salón principal y terraza) y 10 mesas.
+- 5 usuarios demo con PIN y roles.
+- 3 grupos de modificadores reutilizables ("Punto de cocción", "Sin ingredientes", "Extras").
 
-El archivo `data/` está ignorado por git. Para recrear la base desde cero:
+Usuarios demo (el PIN se escribe en el teclado numérico del login):
+
+| Usuario   | Rol       | PIN  |
+| --------- | --------- | ---- |
+| Valentina | Dueña     | 1234 |
+| Martín    | Encargado | 2345 |
+| Lucía     | Moza      | 3456 |
+| Diego     | Cocina    | 4567 |
+| Carolina  | Caja      | 5678 |
+
+Los PIN se guardan hasheados con `scrypt` y sal individual. **Estos usuarios son solo para
+desarrollo**: un local real debe crear los suyos. El archivo `data/` está ignorado por git. Para
+recrear la base desde cero:
 
 ```bash
 npm run db:reset
 ```
+
+## Variables de entorno
+
+Todas son opcionales en desarrollo; se leen desde un `.env` en la raíz (ver `.env.example`).
+
+| Variable              | Default               | Uso                                                         |
+| --------------------- | --------------------- | ----------------------------------------------------------- |
+| `PORT`                | `3001`                | Puerto de la API.                                           |
+| `HOST`                | `0.0.0.0`             | Interfaz donde escucha la API.                              |
+| `DATABASE_PATH`       | `data/maiRest.db`     | Archivo SQLite.                                             |
+| `JWT_SECRET`          | secreto de desarrollo | Firma de los tokens. **Obligatorio en producción.**         |
+| `DEFAULT_TENANT_SLUG` | `restmai-demo`        | Tenant que resuelve el login mientras hay un solo local.    |
+| `VITE_API_URL`        | vacío (usa el proxy)  | URL de la API cuando la web no corre detrás del proxy Vite. |
 
 ## Scripts
 
@@ -92,15 +121,23 @@ El `print-agent` no existía en la Fase 0: `scripts/dev-all.mjs` lo detecta por 
 │  ├─ api/            # Fastify + Drizzle + SQLite
 │  │  ├─ drizzle/     # Migraciones versionadas generadas por drizzle-kit
 │  │  ├─ src/
+│  │  │  ├─ auth/     # hash de PIN, JWT y guards de permisos
 │  │  │  ├─ db/       # conexión, esquema, seed
+│  │  │  ├─ lib/      # errores HTTP y validación con Zod
+│  │  │  ├─ repositories/  # acceso a datos (usuarios y catálogo)
+│  │  │  ├─ routes/   # endpoints de auth y catálogo
 │  │  │  ├─ app.ts    # app Fastify (testeable con inject)
 │  │  │  └─ index.ts  # bootstrap y migraciones
 │  │  └─ test/
 │  └─ web/            # React + Vite + PWA
 │     ├─ public/icons # íconos PNG generados
 │     └─ src/
+│        ├─ auth/     # contexto de sesión y login
+│        ├─ components/
+│        ├─ lib/      # cliente de la API y formato
+│        └─ pages/    # login, menú y administración
 ├─ packages/
-│  └─ shared/         # dinero, totales, división de cuentas, Zod
+│  └─ shared/         # dinero, totales, división de cuentas, permisos, Zod
 ├─ scripts/           # dev:all, dev:agent, generador de íconos
 ├─ data/              # base SQLite local (ignorada por git)
 └─ docs/decisiones.md
@@ -114,17 +151,42 @@ El `print-agent` no existía en la Fase 0: `scripts/dev-all.mjs` lo detecta por 
 - Migraciones versionadas en `apps/api/drizzle/` (se aplican al arrancar la API y con
   `npm run db:migrate`).
 - Un solo proceso de la API escribe la base.
-- En Fase 0 el esquema incluye `tenants`, `locations`, `categories`, `products`, `areas` y
-  `tables`. Las tablas de pedidos, caja, stock y sincronización se agregan en sus fases.
+- Esquema actual: `tenants`, `locations`, `categories`, `products`, `areas`, `tables`, `users`,
+  `modifier_groups`, `modifiers` y `product_modifier_groups`. Las tablas de pedidos, pagos, caja,
+  stock e impresión se agregan en sus fases.
+
+Los grupos de modificadores son reutilizables: se vinculan a varios productos con
+`product_modifier_groups`, así "Punto de cocción" se mantiene en un solo lugar.
 
 ## API
 
-| Método | Ruta      | Descripción                                     |
-| ------ | --------- | ----------------------------------------------- |
-| GET    | `/`       | Identifica el servicio.                         |
-| GET    | `/health` | Estado de la API/SQLite y conteo de datos demo. |
+Formato de error uniforme: `{"error": {"code": "CODIGO", "message": "Texto para el usuario"}}`.
 
-Respuesta de ejemplo:
+| Método | Ruta                       | Acceso          | Descripción                                          |
+| ------ | -------------------------- | --------------- | ---------------------------------------------------- |
+| GET    | `/`                        | público         | Identifica el servicio.                              |
+| GET    | `/health`                  | público         | Estado de la API/SQLite y conteo de datos demo.      |
+| GET    | `/api/auth/staff`          | público         | Personal activo para elegir en el login.             |
+| POST   | `/api/auth/login`          | público         | Login con `userId` + PIN de 4 dígitos. Devuelve JWT. |
+| GET    | `/api/auth/me`             | autenticado     | Usuario de la sesión.                                |
+| GET    | `/api/menu`                | `menu:read`     | Menú agrupado por categoría con modificadores.       |
+| GET    | `/api/categories`          | `catalog:read`  | Categorías (incluye inactivas).                      |
+| POST   | `/api/categories`          | `catalog:write` | Crea una categoría.                                  |
+| PATCH  | `/api/categories/:id`      | `catalog:write` | Edita una categoría.                                 |
+| DELETE | `/api/categories/:id`      | `catalog:write` | Borra una categoría vacía.                           |
+| GET    | `/api/products`            | `catalog:read`  | Productos con sus grupos de modificadores.           |
+| POST   | `/api/products`            | `catalog:write` | Crea un producto.                                    |
+| PATCH  | `/api/products/:id`        | `catalog:write` | Edita un producto.                                   |
+| DELETE | `/api/products/:id`        | `catalog:write` | Borra un producto.                                   |
+| GET    | `/api/modifier-groups`     | `catalog:read`  | Grupos con sus opciones.                             |
+| POST   | `/api/modifier-groups`     | `catalog:write` | Crea un grupo con opciones.                          |
+| PATCH  | `/api/modifier-groups/:id` | `catalog:write` | Edita un grupo y reemplaza sus opciones.             |
+| DELETE | `/api/modifier-groups/:id` | `catalog:write` | Borra un grupo.                                      |
+
+Las rutas privadas esperan `Authorization: Bearer <token>`. El token vence a las 12 horas y la web
+lo guarda en `localStorage` para restaurar la sesión al recargar.
+
+Respuesta de ejemplo de `/health`:
 
 ```json
 {
@@ -139,7 +201,7 @@ Respuesta de ejemplo:
     "journalMode": "wal",
     "foreignKeys": true
   },
-  "seed": { "categories": 7, "products": 20, "tables": 10 }
+  "seed": { "categories": 7, "products": 20, "tables": 10, "users": 5, "modifierGroups": 3 }
 }
 ```
 
@@ -156,7 +218,8 @@ CI (`.github/workflows/ci.yml`) corre lint, typecheck y tests en cada push/PR.
 ## Diagrama de fases
 
 - **Fase 0 — Base (completada):** monorepo, SQLite, migraciones, seed, PWA, CI.
-- **Fase 1:** autenticación con PIN, roles y catálogo.
+- **Fase 1 — Autenticación y catálogo (completada):** login con PIN, roles y permisos, ABM de
+  categorías, productos y modificadores, menú del mozo y administración web.
 - **Fase 2:** salón, mesas y comandero.
 - **Fase 3:** pantalla de cocina (KDS) en tiempo real.
 - **Fase 4:** caja, cobros e impresión **no fiscal**.

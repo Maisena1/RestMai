@@ -1,0 +1,151 @@
+import type {
+  AuthUser,
+  Category,
+  CategoryInput,
+  CategoryUpdate,
+  LoginResult,
+  MenuCategory,
+  ModifierGroup,
+  ModifierGroupInput,
+  ModifierGroupUpdate,
+  Product,
+  ProductInput,
+  ProductUpdate,
+  StaffMember,
+} from '@restmai/shared';
+
+const TOKEN_KEY = 'restmai.token';
+const API_BASE = import.meta.env.VITE_API_URL?.replace(/\/$/, '') ?? '';
+
+let authToken: string | null = readStoredToken();
+
+function readStoredToken(): string | null {
+  try {
+    return window.localStorage.getItem(TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function setAuthToken(token: string | null): void {
+  authToken = token;
+  try {
+    if (token) window.localStorage.setItem(TOKEN_KEY, token);
+    else window.localStorage.removeItem(TOKEN_KEY);
+  } catch {
+    // Sin storage (modo privado): la sesión dura lo que la pestaña.
+  }
+}
+
+export function getAuthToken(): string | null {
+  return authToken;
+}
+
+export class ApiError extends Error {
+  readonly status: number;
+  readonly code: string;
+  readonly details?: unknown;
+
+  constructor(status: number, code: string, message: string, details?: unknown) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.code = code;
+    this.details = details;
+  }
+}
+
+interface RequestOptions {
+  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
+  body?: unknown;
+  auth?: boolean;
+}
+
+async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
+  const { method = 'GET', body, auth = true } = options;
+  const headers: Record<string, string> = { accept: 'application/json' };
+  if (body !== undefined) headers['content-type'] = 'application/json';
+  if (auth && authToken) headers.authorization = `Bearer ${authToken}`;
+
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE}/api${path}`, {
+      method,
+      headers,
+      body: body === undefined ? undefined : JSON.stringify(body),
+      signal: AbortSignal.timeout(12_000),
+    });
+  } catch (error) {
+    if (error instanceof DOMException && error.name === 'TimeoutError') {
+      throw new ApiError(0, 'TIMEOUT', 'La API tardó demasiado en responder');
+    }
+    throw new ApiError(0, 'NETWORK_ERROR', 'No se pudo conectar con el servidor');
+  }
+
+  if (response.status === 401 && auth) {
+    setAuthToken(null);
+    window.dispatchEvent(new Event('restmai:unauthorized'));
+  }
+
+  if (response.status === 204) {
+    return undefined as T;
+  }
+
+  const contentType = response.headers.get('content-type') ?? '';
+  const payload: unknown = contentType.includes('application/json')
+    ? await response.json()
+    : await response.text();
+
+  if (!response.ok) {
+    const errorBody = payload as {
+      error?: { code?: string; message?: string; details?: unknown };
+    };
+    throw new ApiError(
+      response.status,
+      errorBody.error?.code ?? 'API_ERROR',
+      errorBody.error?.message ?? 'Ocurrió un error inesperado',
+      errorBody.error?.details,
+    );
+  }
+
+  return payload as T;
+}
+
+export const api = {
+  auth: {
+    staff: () => request<StaffMember[]>('/auth/staff', { auth: false }),
+    login: (userId: string, pin: string) =>
+      request<LoginResult>('/auth/login', {
+        method: 'POST',
+        auth: false,
+        body: { userId, pin },
+      }),
+    me: () => request<AuthUser>('/auth/me'),
+  },
+  menu: {
+    list: () => request<MenuCategory[]>('/menu'),
+  },
+  categories: {
+    list: () => request<Category[]>('/categories'),
+    create: (input: CategoryInput) =>
+      request<Category>('/categories', { method: 'POST', body: input }),
+    update: (id: string, input: CategoryUpdate) =>
+      request<Category>(`/categories/${id}`, { method: 'PATCH', body: input }),
+    remove: (id: string) => request<void>(`/categories/${id}`, { method: 'DELETE' }),
+  },
+  products: {
+    list: () => request<Product[]>('/products?includeInactive=true'),
+    create: (input: ProductInput) => request<Product>('/products', { method: 'POST', body: input }),
+    update: (id: string, input: ProductUpdate) =>
+      request<Product>(`/products/${id}`, { method: 'PATCH', body: input }),
+    remove: (id: string) => request<void>(`/products/${id}`, { method: 'DELETE' }),
+  },
+  modifierGroups: {
+    list: () => request<ModifierGroup[]>('/modifier-groups'),
+    create: (input: ModifierGroupInput) =>
+      request<ModifierGroup>('/modifier-groups', { method: 'POST', body: input }),
+    update: (id: string, input: ModifierGroupUpdate) =>
+      request<ModifierGroup>(`/modifier-groups/${id}`, { method: 'PATCH', body: input }),
+    remove: (id: string) => request<void>(`/modifier-groups/${id}`, { method: 'DELETE' }),
+  },
+};

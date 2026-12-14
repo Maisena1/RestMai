@@ -104,3 +104,54 @@ del local.
 - Tests de infraestructura en `apps/api`: PRAGMAs, migraciones, seed idempotente, FK y `/health`.
 - El endpoint `/health` devuelve 503 si la base falla y `seed: null` si todavía no hay tablas.
 - No se testea la UI en detalle en esta fase, según lo pedido.
+
+## D-016 — Login con PIN y JWT
+
+- El PIN de 4 dígitos se guarda **hasheado con `scrypt`** (sal aleatoria por usuario, comparación en
+  tiempo constante). Nunca se guarda ni se devuelve el PIN en claro.
+- Un PIN corto no es un secreto fuerte: se acepta porque el login es rápido para mozos y la API
+  corre en la red del local. Si el sistema se expone a internet, hay que sumar rate limiting y
+  segundo factor antes de la Fase 8.
+- La sesión usa un **JWT de 12 horas** firmado con `JWT_SECRET`. La web lo guarda en
+  `localStorage` y lo valida al recargar con `/api/auth/me`.
+- El rol viaja dentro del token, pero la API igual lo verifica contra la matriz de permisos en cada
+  request. Los permisos no se leen del cliente.
+- `DEFAULT_TENANT_SLUG=restmai-demo` resuelve el tenant del login mientras haya un solo local. El
+  listado de personal es público (nombre y rol), porque el mozo elige su nombre antes de
+  autenticarse.
+
+## D-017 — Matriz de permisos compartida
+
+- `packages/shared/src/permissions.ts` define los permisos (`catalog:read`, `catalog:write`,
+  `menu:read`) y qué rol los tiene. La misma función decide el guard de la API y qué pestañas
+  muestra la web, así no se contradicen.
+- Dueño y encargado administran el catálogo; mozo, cocina y caja solo leen el menú. La caja no
+  recibe permisos de catálogo para evitar que edite precios desde el mostrador.
+
+## D-018 — Modificadores reutilizables N:N
+
+- `modifier_groups` + `modifiers` se crean una vez y se asignan a varios productos mediante
+  `product_modifier_groups`. Editar un grupo impacta en todos los productos que lo usan.
+- Un producto no guarda copias de sus opciones: el precio del modificador se suma al del producto
+  recién al armar el pedido (Fase 2), con `calculateLineTotal` de `packages/shared`.
+- Al editar un grupo desde la API se reemplazan sus opciones en una transacción (`delete` +
+  `insert`). Las opciones no se versionan todavía porque no hay pedidos históricos que dependan de
+  ellas; en la Fase 2 se resolverá guardando el snapshot en el ítem del pedido.
+
+## D-019 — Reglas de borrado del catálogo
+
+- No se usa borrado lógico en esta fase: categorías, productos y grupos se eliminan de verdad.
+- Una categoría con productos no se puede borrar (409 `CATEGORY_IN_USE`): la web pide mover o
+  desactivar los productos primero.
+- Para sacar algo del menú sin perder el registro se usa `active = false`, que lo oculta del menú
+  del mozo pero lo mantiene en administración.
+- Nombres de categoría y grupo son únicos por tenant (índice único); el error se devuelve como 409
+  `DUPLICATE_NAME`.
+
+## D-020 — Contrato de errores de la API
+
+- Todas las respuestas de error tienen la forma
+  `{ "error": { "code": "...", "message": "...", "details": [...] } }`.
+- Los mensajes están en español rioplatense y son aptos para mostrar directo en la UI; el `code`
+  es estable para que el cliente decida qué hacer.
+- La validación con Zod devuelve 400 `VALIDATION_ERROR` con la lista de campos inválidos.

@@ -8,5 +8,5 @@ const result = seedDatabase(db);
 
 console.log(`[db:seed] Local demo cargado en ${config.databasePath}`);
 console.log(
-  `[db:seed] ${result.categories} categorías, ${result.products} productos, ${result.tables} mesas.`,
+  `[db:seed] ${result.categories} categorías, ${result.products} productos, ${result.tables} mesas, ${result.users} usuarios, ${result.modifierGroups} grupos de modificadores.`,
 );

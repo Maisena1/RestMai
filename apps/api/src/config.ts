@@ -13,6 +13,17 @@ if (existsSync(envFile)) {
 
 export const APP_VERSION = '0.1.0';
 
+const DEV_JWT_SECRET = 'restmai-dev-secret-change-me';
+
+function resolveJwtSecret(): string {
+  const secret = process.env.JWT_SECRET?.trim();
+  if (secret) return secret;
+  if (process.env.NODE_ENV === 'production') {
+    throw new Error('JWT_SECRET es obligatorio en producción');
+  }
+  return DEV_JWT_SECRET;
+}
+
 function readPort(value: string | undefined, fallback: number): number {
   const parsed = Number(value);
   return Number.isInteger(parsed) && parsed > 0 ? parsed : fallback;
@@ -22,4 +33,6 @@ export const config = {
   host: process.env.HOST?.trim() || '0.0.0.0',
   port: readPort(process.env.PORT, 3001),
   databasePath: process.env.DATABASE_PATH?.trim() || path.join(repoRoot, 'data', 'maiRest.db'),
+  jwtSecret: resolveJwtSecret(),
+  defaultTenantSlug: process.env.DEFAULT_TENANT_SLUG?.trim() || 'restmai-demo',
 } as const;

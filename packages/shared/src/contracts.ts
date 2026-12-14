@@ -58,6 +58,8 @@ export const healthResponseSchema = z.object({
       categories: z.number().int().nonnegative(),
       products: z.number().int().nonnegative(),
       tables: z.number().int().nonnegative(),
+      users: z.number().int().nonnegative(),
+      modifierGroups: z.number().int().nonnegative(),
     })
     .nullable(),
 });

@@ -32,7 +32,13 @@ describe('SQLite', () => {
     migrateDatabase(connection.db);
 
     const first = seedDatabase(connection.db);
-    expect(first).toEqual({ categories: 7, products: 20, tables: 10 });
+    expect(first).toEqual({
+      categories: 7,
+      products: 20,
+      tables: 10,
+      users: 5,
+      modifierGroups: 3,
+    });
 
     const second = seedDatabase(connection.db);
     expect(second).toEqual(first);
