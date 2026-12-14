@@ -186,3 +186,13 @@ export function CashIcon(props: IconProps) {
     </Icon>
   );
 }
+
+export function BoxIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M21 8.5 12 13 3 8.5 12 4z" />
+      <path d="M3 8.5v7L12 20l9-4.5v-7" />
+      <path d="M12 13v7" />
+    </Icon>
+  );
+}

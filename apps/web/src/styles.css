@@ -4463,3 +4463,271 @@ textarea::placeholder {
   color: var(--red);
   font-weight: 700;
 }
+
+/* ================================================================== */
+/* Stock y recetas (Fase 5)                                          */
+/* ================================================================== */
+
+.table-wrap {
+  overflow-x: auto;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.84rem;
+}
+
+.data-table th {
+  padding: 8px 10px;
+  text-align: left;
+  font-size: 0.66rem;
+  font-weight: 750;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+  border-bottom: 1px solid var(--line);
+  white-space: nowrap;
+}
+
+.data-table td {
+  padding: 9px 10px;
+  border-bottom: 1px solid var(--line);
+  vertical-align: middle;
+}
+
+.data-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.data-table tr.is-low td {
+  background: rgba(251, 228, 217, 0.35);
+}
+
+.section-head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 10px;
+}
+
+.section-head h2 {
+  font-size: 0.98rem;
+}
+
+.section-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 999px;
+  background: var(--bg-deep);
+  font-size: 0.68rem;
+  font-weight: 750;
+  color: var(--ink-soft);
+}
+
+.checkbox-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8rem;
+}
+
+.checkbox-row input {
+  width: 16px;
+  height: 16px;
+}
+
+.stock-page {
+  width: min(1180px, 100%);
+}
+
+.stock-alert {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  padding: 12px 14px;
+  margin-bottom: 16px;
+  border: 1px solid rgba(180, 35, 24, 0.35);
+  border-radius: var(--radius-sm);
+  background: var(--red-soft);
+  color: var(--red);
+}
+
+.stock-alert strong {
+  display: block;
+  font-size: 0.84rem;
+}
+
+.stock-alert p {
+  margin-top: 3px;
+  font-size: 0.76rem;
+  color: var(--ink-soft);
+}
+
+.stock-table td:first-child {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+}
+
+.stock-unit {
+  font-size: 0.68rem;
+  color: var(--muted);
+  text-transform: lowercase;
+}
+
+.stock-low-badge {
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--red-soft);
+  color: var(--red);
+  font-size: 0.62rem;
+  font-weight: 750;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.stock-number {
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
+.stock-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.stock-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 0.74rem;
+  font-weight: 650;
+  color: var(--ink-soft);
+}
+
+.stock-form-row {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+  gap: 10px;
+}
+
+.stock-hint {
+  margin-top: -4px;
+  font-size: 0.74rem;
+}
+
+.stock-recipe {
+  margin-top: 16px;
+}
+
+.stock-recipe-select {
+  margin: 8px 0 12px;
+  max-width: 420px;
+}
+
+.recipe-lines {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.recipe-lines li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 10px;
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  background: var(--surface-2);
+}
+
+.recipe-name {
+  flex: 1;
+  font-size: 0.84rem;
+  font-weight: 650;
+}
+
+.recipe-lines input {
+  width: 90px;
+  min-height: 32px;
+  text-align: center;
+}
+
+.recipe-add {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.recipe-add select {
+  flex: 1;
+  min-width: 180px;
+}
+
+.recipe-add input {
+  width: 110px;
+}
+
+.stock-history {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.stock-history li {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.8rem;
+}
+
+.stock-kind {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: var(--bg-deep);
+  font-size: 0.64rem;
+  font-weight: 750;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+
+.stock-kind.is-purchase {
+  background: var(--green-soft);
+  color: var(--green);
+}
+
+.stock-kind.is-sale {
+  background: var(--accent-soft, #fbe4d9);
+  color: var(--accent-strong);
+}
+
+.stock-kind.is-waste {
+  background: var(--red-soft);
+  color: var(--red);
+}
+
+.stock-history .is-positive {
+  color: var(--green);
+}
+
+.stock-history .is-negative {
+  color: var(--red);
+}
+
+.stock-history-meta {
+  flex: 1;
+  min-width: 160px;
+  font-size: 0.7rem;
+  color: var(--muted);
+}

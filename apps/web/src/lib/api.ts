@@ -8,6 +8,9 @@ import type {
   CategoryInput,
   CategoryUpdate,
   FrequentProduct,
+  Ingredient,
+  IngredientInput,
+  IngredientUpdate,
   KitchenBoard,
   KitchenTicket,
   LocationSettings,
@@ -20,9 +23,13 @@ import type {
   Product,
   ProductInput,
   ProductUpdate,
+  Recipe,
+  RecipeInput,
   RegisterPaymentInput,
   StaffMember,
   Station,
+  StockMovement,
+  StockMovementInput,
   UpdateOrderItemInput,
 } from '@restmai/shared';
 
@@ -68,7 +75,7 @@ export class ApiError extends Error {
 }
 
 interface RequestOptions {
-  method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   body?: unknown;
   auth?: boolean;
 }
@@ -185,6 +192,26 @@ export const api = {
         method: 'POST',
         body: { countedCents, notes: notes ?? null },
       }),
+  },
+  ingredients: {
+    list: () => request<Ingredient[]>('/ingredients'),
+    create: (input: IngredientInput) =>
+      request<Ingredient>('/ingredients', { method: 'POST', body: input }),
+    update: (id: string, input: IngredientUpdate) =>
+      request<Ingredient>(`/ingredients/${id}`, { method: 'PATCH', body: input }),
+    remove: (id: string) => request<void>(`/ingredients/${id}`, { method: 'DELETE' }),
+    movements: (id: string, limit = 30) =>
+      request<StockMovement[]>(`/ingredients/${id}/movements?limit=${limit}`),
+    addMovement: (id: string, input: StockMovementInput) =>
+      request<{ ingredient: Ingredient; movement: StockMovement }>(`/ingredients/${id}/movements`, {
+        method: 'POST',
+        body: input,
+      }),
+  },
+  recipes: {
+    get: (productId: string) => request<Recipe>(`/products/${productId}/recipe`),
+    save: (productId: string, input: RecipeInput) =>
+      request<Recipe>(`/products/${productId}/recipe`, { method: 'PUT', body: input }),
   },
   kitchen: {
     board: (station: Station) => request<KitchenBoard>(`/kitchen/board?station=${station}`),

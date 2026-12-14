@@ -1,9 +1,16 @@
 import { NavLink, Outlet } from 'react-router-dom';
-import { ROLE_LABELS, canManageCatalog, canViewCash, canViewKitchen } from '@restmai/shared';
+import {
+  ROLE_LABELS,
+  canManageCatalog,
+  canViewCash,
+  canViewKitchen,
+  canViewStock,
+} from '@restmai/shared';
 import { useAuth } from '../auth/useAuth';
 import { Brand } from '../components/Brand';
 import {
   BookIcon,
+  BoxIcon,
   CashIcon,
   FlameIcon,
   LogoutIcon,
@@ -20,6 +27,7 @@ export function AppLayout() {
   const isAdmin = canManageCatalog(user.role);
   const isKitchen = canViewKitchen(user.role);
   const isCash = canViewCash(user.role);
+  const isStock = canViewStock(user.role);
 
   return (
     <div className="app-shell">
@@ -58,6 +66,15 @@ export function AppLayout() {
               <span>Caja</span>
             </NavLink>
           )}
+          {isStock && (
+            <NavLink
+              to="/stock"
+              className={({ isActive }) => `nav-link ${isActive ? 'is-active' : ''}`}
+            >
+              <BoxIcon size={20} />
+              <span>Stock</span>
+            </NavLink>
+          )}
           {isAdmin && (
             <NavLink
               to="/admin"
@@ -89,7 +106,7 @@ export function AppLayout() {
       <ReadyNotifications />
 
       <footer className="app-footer">
-        <span>RestMai · Fase 4</span>
+        <span>RestMai · Fase 5</span>
         <span className="footer-sep">·</span>
         <span>Hecho para gastronomía argentina</span>
       </footer>

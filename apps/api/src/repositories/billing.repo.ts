@@ -21,6 +21,7 @@ import {
   users,
 } from '../db/schema';
 import { HttpError } from '../lib/errors';
+import { applySaleStock, reverseSaleStock } from './stock.repo';
 
 const now = (): string => new Date().toISOString();
 
@@ -207,6 +208,8 @@ export function registerPayment(
         .set({ status: 'free', updatedAt: paidAt })
         .where(eq(tables.id, order.tableId))
         .run();
+      // La venta consume los insumos de las recetas de cada producto vendido.
+      applySaleStock(tx, tenantId, orderId);
     }
   });
 
@@ -261,6 +264,7 @@ export function removePayment(
         .set({ status: 'occupied', updatedAt: now() })
         .where(eq(tables.id, order.tableId))
         .run();
+      reverseSaleStock(tx, tenantId, orderId);
     }
   });
 

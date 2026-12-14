@@ -468,6 +468,97 @@ export const payments = sqliteTable(
   ],
 );
 
+/* ------------------------------------------------------------------ */
+/* Stock y recetas (Fase 5)                                           */
+/* ------------------------------------------------------------------ */
+
+/**
+ * Insumo con su stock actual. Las cantidades son enteras en `unit`
+ * (unidad, gramos o mililitros): nunca floats.
+ */
+export const ingredients = sqliteTable(
+  'ingredients',
+  {
+    id: text('id').primaryKey(),
+    tenantId: text('tenant_id')
+      .notNull()
+      .references(() => tenants.id, { onDelete: 'cascade' }),
+    name: text('name').notNull(),
+    unit: text('unit', { enum: ['unit', 'g', 'ml'] })
+      .notNull()
+      .default('unit'),
+    stockQty: integer('stock_qty').notNull().default(0),
+    minQty: integer('min_qty').notNull().default(0),
+    /** Costo por unidad, en centavos. */
+    costCents: integer('cost_cents').notNull().default(0),
+    active: integer('active', { mode: 'boolean' }).notNull().default(true),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [
+    index('ingredients_tenant_idx').on(table.tenantId),
+    uniqueIndex('ingredients_tenant_name_unique').on(table.tenantId, table.name),
+  ],
+);
+
+/** Qué insumos consume cada producto. */
+export const recipeItems = sqliteTable(
+  'recipe_items',
+  {
+    id: text('id').primaryKey(),
+    tenantId: text('tenant_id')
+      .notNull()
+      .references(() => tenants.id, { onDelete: 'cascade' }),
+    productId: text('product_id')
+      .notNull()
+      .references(() => products.id, { onDelete: 'cascade' }),
+    ingredientId: text('ingredient_id')
+      .notNull()
+      .references(() => ingredients.id, { onDelete: 'restrict' }),
+    quantity: integer('quantity').notNull(),
+    createdAt: createdAt(),
+    updatedAt: updatedAt(),
+  },
+  (table) => [
+    index('recipe_items_tenant_idx').on(table.tenantId),
+    index('recipe_items_product_idx').on(table.productId),
+    uniqueIndex('recipe_items_product_ingredient_unique').on(table.productId, table.ingredientId),
+  ],
+);
+
+/** Audit log de todo cambio de stock: compras, ventas, ajustes, mermas y conteos. */
+export const stockMovements = sqliteTable(
+  'stock_movements',
+  {
+    id: text('id').primaryKey(),
+    tenantId: text('tenant_id')
+      .notNull()
+      .references(() => tenants.id, { onDelete: 'cascade' }),
+    ingredientId: text('ingredient_id')
+      .notNull()
+      .references(() => ingredients.id, { onDelete: 'restrict' }),
+    kind: text('kind', {
+      enum: ['purchase', 'adjustment', 'count', 'waste', 'sale'],
+    }).notNull(),
+    /** Diferencia aplicada al stock (puede ser negativa). */
+    quantityDelta: integer('quantity_delta').notNull(),
+    unitCostCents: integer('unit_cost_cents'),
+    orderId: text('order_id').references(() => orders.id, { onDelete: 'set null' }),
+    notes: text('notes'),
+    createdBy: text('created_by').references(() => users.id, { onDelete: 'set null' }),
+    createdAt: createdAt(),
+  },
+  (table) => [
+    index('stock_movements_tenant_idx').on(table.tenantId),
+    index('stock_movements_ingredient_idx').on(table.ingredientId),
+    index('stock_movements_order_idx').on(table.orderId),
+    // Una venta descuenta una sola vez por pedido e insumo.
+    uniqueIndex('stock_sale_order_ingredient_unique')
+      .on(table.orderId, table.ingredientId)
+      .where(sql`${table.kind} = 'sale'`),
+  ],
+);
+
 export type Tenant = typeof tenants.$inferSelect;
 export type Location = typeof locations.$inferSelect;
 export type Category = typeof categories.$inferSelect;

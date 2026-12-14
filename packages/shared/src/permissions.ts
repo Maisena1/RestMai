@@ -15,7 +15,9 @@ export type Permission =
   | 'payments:read'
   | 'payments:write'
   | 'cash:read'
-  | 'cash:write';
+  | 'cash:write'
+  | 'stock:read'
+  | 'stock:write';
 
 const ROLE_PERMISSIONS: Record<UserRole, readonly Permission[]> = {
   owner: [
@@ -30,6 +32,8 @@ const ROLE_PERMISSIONS: Record<UserRole, readonly Permission[]> = {
     'payments:write',
     'cash:read',
     'cash:write',
+    'stock:read',
+    'stock:write',
   ],
   manager: [
     'catalog:read',
@@ -43,9 +47,11 @@ const ROLE_PERMISSIONS: Record<UserRole, readonly Permission[]> = {
     'payments:write',
     'cash:read',
     'cash:write',
+    'stock:read',
+    'stock:write',
   ],
   waiter: ['menu:read', 'orders:read', 'orders:write', 'payments:read'],
-  kitchen: ['menu:read', 'orders:read', 'kitchen:read', 'kitchen:write'],
+  kitchen: ['menu:read', 'orders:read', 'kitchen:read', 'kitchen:write', 'stock:read'],
   cashier: [
     'menu:read',
     'orders:read',
@@ -53,6 +59,7 @@ const ROLE_PERMISSIONS: Record<UserRole, readonly Permission[]> = {
     'payments:write',
     'cash:read',
     'cash:write',
+    'stock:read',
   ],
 };
 
@@ -88,6 +95,15 @@ export function canManageCash(role: UserRole): boolean {
 
 export function canViewCash(role: UserRole): boolean {
   return hasPermission(role, 'cash:read');
+}
+
+/** Editar insumos, recetas y movimientos de stock. */
+export function canManageStock(role: UserRole): boolean {
+  return hasPermission(role, 'stock:write');
+}
+
+export function canViewStock(role: UserRole): boolean {
+  return hasPermission(role, 'stock:read');
 }
 
 export const ROLE_LABELS: Record<UserRole, string> = {

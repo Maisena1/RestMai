@@ -274,3 +274,38 @@ del local.
 
 - `POST /api/orders/:id/request-bill` marca la mesa `bill_requested` y avisa por WebSocket. Se
   libera al cobrar la mesa o al cancelar el pedido.
+
+## D-033 - Stock en unidades enteras
+
+- Cada insumo define su unidad: `unit`, `g` o `ml`. Todas las cantidades de stock son enteras en
+  esa unidad (nunca floats) y los costos se guardan en centavos.
+- La UI muestra la unidad al lado de cada número para evitar confusiones.
+
+## D-034 - Modelo de stock
+
+- `ingredients.stock_qty` es el saldo actual. `stock_movements` es el audit log de cada cambio:
+  `purchase` (compra), `adjustment` (ajuste manual con signo), `count` (conteo físico), `waste`
+  (merma) y `sale` (venta).
+- Un conteo fija el saldo a lo contado y registra la diferencia como movimiento. La merma total se
+  lee de los movimientos `waste` más las diferencias negativas de los conteos.
+- Borrar un insumo solo se permite si no tiene recetas ni movimientos; si tiene movimientos se
+  desactiva.
+
+## D-035 - Descuento automático por venta
+
+- Al cobrar por completo una mesa se descuenta, en la misma transacción, la receta de cada ítem no
+  cancelado multiplicada por su cantidad.
+- Un índice único por pedido e insumo impide descontar dos veces. Si se deshace el cobro y la mesa
+  se reabre, el stock se devuelve y los movimientos de venta se eliminan; al volver a cobrar se
+  descuenta de nuevo una sola vez.
+
+## D-036 - Reposición sugerida
+
+- Promedio diario de consumo de los últimos 14 días × 7 días de cobertura, menos el stock actual.
+  Si eso no alcanza, se completa al menos el stock mínimo. Solo se muestra para insumos con stock
+  bajo (`stock <= mínimo`, con mínimo mayor a cero).
+
+## D-037 - Permisos de stock
+
+- `stock:read` y `stock:write`: dueño y encargado. Cocina y caja pueden leer el stock; el mozo no
+  accede. La receta se edita desde la pantalla de Stock, no desde el catálogo.
