@@ -23,9 +23,41 @@ function isValidPin(value: string): boolean {
   return /^\d{4}$/.test(value);
 }
 
+interface Prompter {
+  ask: (question: string) => Promise<string>;
+  close: () => void;
+}
+
+/**
+ * En una terminal pregunta de a una. Si la entrada viene por pipe (instalador,
+ * tests) lee las líneas ya enviadas para que el asistente sea scriptable.
+ */
+function createPrompter(): Prompter {
+  if (process.stdin.isTTY) {
+    const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
+    return {
+      ask: async (question) => (await rl.question(question)).trim(),
+      close: () => rl.close(),
+    };
+  }
+
+  const lines = fs.readFileSync(0, 'utf8').split(/\r?\n/);
+  let index = 0;
+  return {
+    ask: async (question) => {
+      process.stdout.write(question);
+      if (index >= lines.length) {
+        throw new Error('Se terminó la entrada antes de completar el asistente.');
+      }
+      return (lines[index++] ?? '').trim();
+    },
+    close: () => {},
+  };
+}
+
 async function main(): Promise<void> {
-  const rl = readline.createInterface({ input: process.stdin, output: process.stdout });
-  const ask = async (question: string): Promise<string> => (await rl.question(question)).trim();
+  const prompter = createPrompter();
+  const ask = prompter.ask;
 
   const connection = getDatabase();
   migrateDatabase(connection.db);
@@ -108,9 +140,12 @@ async function main(): Promise<void> {
     console.log(`  Mesas:   ${result.tableCount}`);
     console.log('\nAbrí la app, elegí tu usuario y entrá con el PIN.');
   } finally {
-    rl.close();
+    prompter.close();
     closeDatabase();
   }
 }
 
-void main();
+void main().catch((error: unknown) => {
+  console.error(`[setup:first] ${error instanceof Error ? error.message : String(error)}`);
+  process.exitCode = 1;
+});
