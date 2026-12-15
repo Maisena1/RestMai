@@ -62,7 +62,7 @@ describe('flujo crítico de punta a punta', () => {
     const openCash = await context.app.inject({
       method: 'POST',
       url: '/api/cash/open',
-      headers: bearer(cashierToken),
+      headers: bearer(waiterToken),
       payload: { openingCents: 10000 },
     });
     expect(openCash.statusCode).toBe(201);
@@ -189,6 +189,6 @@ describe('flujo crítico de punta a punta', () => {
       url: '/api/cash/current',
       headers: bearer(waiterToken),
     });
-    expect(waiterCash.statusCode).toBe(403);
+    expect(waiterCash.statusCode).toBe(200);
   });
 });

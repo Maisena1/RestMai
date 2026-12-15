@@ -418,6 +418,12 @@ export function OrderPage() {
         </div>
       )}
 
+      {isLite && order.status === 'open' && (
+        <div className="notice notice-info">
+          Modo Lite: no hay comandas. “Confirmar pedido” deja los ítems servidos en la mesa.
+        </div>
+      )}
+
       {!canTakeOrders(user?.role ?? 'waiter') && order.status === 'open' && (
         <div className="notice notice-info">
           Tu rol puede consultar pedidos pero no modificarlos.

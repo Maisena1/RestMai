@@ -542,3 +542,12 @@ del local.
 - Indicador de conexión con el servidor en el login (`GET /health`) y botón para reintentar.
 - El timeout de las llamadas usa un `AbortController` propio en lugar de `AbortSignal.timeout`,
   que no existe en navegadores móviles viejos.
+
+## D-066 - El mozo puede cobrar
+
+- El rol mozo suma `payments:write`, `cash:read` y `cash:write`: puede cobrar la mesa, abrir la
+  caja cuando está cerrada y cerrarla al final del turno.
+- Esto reemplaza la parte de D-030 que decía que el cobro lo hacía solo caja o un encargado. En un
+  café chico el mozo suele ser la única persona en el mostrador.
+- La pantalla del pedido en modo Lite muestra un aviso: no hay comandas, "Confirmar pedido" deja
+  los ítems servidos en la mesa.

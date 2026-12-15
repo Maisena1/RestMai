@@ -61,7 +61,15 @@ const ROLE_PERMISSIONS: Record<UserRole, readonly Permission[]> = {
     'staff:read',
     'staff:write',
   ],
-  waiter: ['menu:read', 'orders:read', 'orders:write', 'payments:read'],
+  waiter: [
+    'menu:read',
+    'orders:read',
+    'orders:write',
+    'payments:read',
+    'payments:write',
+    'cash:read',
+    'cash:write',
+  ],
   kitchen: ['menu:read', 'orders:read', 'kitchen:read', 'kitchen:write', 'stock:read'],
   cashier: [
     'menu:read',

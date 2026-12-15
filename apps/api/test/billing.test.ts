@@ -6,11 +6,20 @@ import type {
   RealtimeEvent,
 } from '@restmai/shared';
 import { DEMO_TENANT, productId, tableId } from '../src/db/seed-data';
-import { bearer, createTestContext, loginAs, CASHIER, WAITER, type TestContext } from './helpers';
+import {
+  bearer,
+  createTestContext,
+  loginAs,
+  CASHIER,
+  KITCHEN,
+  WAITER,
+  type TestContext,
+} from './helpers';
 
 let context: TestContext;
 let waiterToken: string;
 let cashierToken: string;
+let kitchenToken: string;
 let orderId: string;
 let orderTotalCents: number;
 let cardPaymentId: string;
@@ -66,6 +75,7 @@ beforeAll(async () => {
   context = createTestContext();
   waiterToken = await loginAs(context.app, WAITER);
   cashierToken = await loginAs(context.app, CASHIER);
+  kitchenToken = await loginAs(context.app, KITCHEN);
 
   const open = await context.app.inject({
     method: 'POST',
@@ -110,20 +120,21 @@ afterAll(async () => {
 });
 
 describe('caja y cobros', () => {
-  it('exige permisos de caja y una sesión abierta para cobrar', async () => {
+  it('cobra solo con una sesión de caja abierta', async () => {
     const waiterPay = await context.app.inject({
       method: 'POST',
       url: `/api/orders/${orderId}/payments`,
       headers: bearer(waiterToken),
       payload: { method: 'cash', amountCents: 1000 },
     });
-    expect(waiterPay.statusCode).toBe(403);
+    expect(waiterPay.statusCode).toBe(409);
+    expect(waiterPay.json()).toMatchObject({ error: { code: 'CASH_SESSION_CLOSED' } });
 
     const cashierPay = await pay({ method: 'cash', amountCents: 1000 });
     expect(cashierPay.statusCode).toBe(409);
     expect(cashierPay.json()).toMatchObject({ error: { code: 'CASH_SESSION_CLOSED' } });
 
-    // El mozo puede ver la cuenta, pero no la caja.
+    // El mozo puede ver la cuenta y consultar la caja.
     const bill = await context.app.inject({
       method: 'GET',
       url: `/api/orders/${orderId}/bill`,
@@ -135,18 +146,11 @@ describe('caja y cobros', () => {
       url: '/api/cash/current',
       headers: bearer(waiterToken),
     });
-    expect(cash.statusCode).toBe(403);
+    expect(cash.statusCode).toBe(200);
+    expect(cash.json()).toBeNull();
   });
 
   it('abre la caja una sola vez por local', async () => {
-    const waiterOpen = await context.app.inject({
-      method: 'POST',
-      url: '/api/cash/open',
-      headers: bearer(waiterToken),
-      payload: { openingCents: 50000 },
-    });
-    expect(waiterOpen.statusCode).toBe(403);
-
     const open = await context.app.inject({
       method: 'POST',
       url: '/api/cash/open',
@@ -312,12 +316,19 @@ describe('caja y cobros', () => {
     expect(sales[0]!.payments).toHaveLength(2);
     expect(sales[0]!.paidAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
 
-    const denied = await context.app.inject({
+    const waiterRead = await context.app.inject({
       method: 'GET',
       url: `/api/cash/sessions/${sessionId}/sales`,
       headers: bearer(waiterToken),
     });
-    expect(denied.statusCode).toBe(403);
+    expect(waiterRead.statusCode).toBe(200);
+
+    const kitchenRead = await context.app.inject({
+      method: 'GET',
+      url: `/api/cash/sessions/${sessionId}/sales`,
+      headers: bearer(kitchenToken),
+    });
+    expect(kitchenRead.statusCode).toBe(403);
 
     const missing = await context.app.inject({
       method: 'GET',
