@@ -530,6 +530,32 @@ export function OrderPage() {
           subtitle={order.tableName}
           wide
           onClose={() => setComposerOpen(false)}
+          footer={
+            <>
+              <button
+                type="button"
+                className="button-secondary"
+                onClick={() => setComposerOpen(false)}
+              >
+                Cerrar
+              </button>
+              <button
+                type="button"
+                className="button-primary"
+                disabled={sending || pendingQuantity === 0}
+                onClick={() => {
+                  setComposerOpen(false);
+                  void confirmOrder();
+                }}
+              >
+                {sending
+                  ? 'Confirmando…'
+                  : pendingQuantity === 0
+                    ? 'Sin ítems nuevos'
+                    : `Confirmar pedido (${pendingQuantity})`}
+              </button>
+            </>
+          }
         >
           {composer}
         </Modal>
