@@ -54,6 +54,7 @@ export function BillPanel({ order, canCollect, onClose, onChanged, lite = false 
   const [busy, setBusy] = useState(false);
   const [method, setMethod] = useState<PaymentMethod>('cash');
   const [amount, setAmount] = useState('');
+  const [tendered, setTendered] = useState('');
   const [tip, setTip] = useState('');
   const [reference, setReference] = useState('');
   const [parts, setParts] = useState(2);
@@ -85,6 +86,19 @@ export function BillPanel({ order, canCollect, onClose, onChanged, lite = false 
 
   const dueCents = bill?.dueCents ?? 0;
   const amountCents = parsePesos(amount);
+  // En efectivo se pregunta con cuánto paga; vacío = pago justo.
+  const tenderedCents = parsePesos(tendered);
+  const change = useMemo(() => {
+    if (method !== 'cash') return null;
+    if (tenderedCents === null || amountCents === null) return null;
+    if (tenderedCents < amountCents) return null;
+    return tenderedCents - amountCents;
+  }, [method, tenderedCents, amountCents]);
+  const cashShort =
+    method === 'cash' &&
+    tenderedCents !== null &&
+    amountCents !== null &&
+    tenderedCents < amountCents;
   const tipCents = parsePesos(tip) ?? 0;
   const methods = lite
     ? METHODS.filter((value) => value === 'cash' || value === 'card' || value === 'transfer')
@@ -111,6 +125,8 @@ export function BillPanel({ order, canCollect, onClose, onChanged, lite = false 
     amountCents !== null &&
     amountCents > 0 &&
     amountCents <= dueCents &&
+    !cashShort &&
+    (method !== 'cash' || tenderedCents === null || tenderedCents >= amountCents) &&
     !busy;
 
   function toggleLine(id: string) {
@@ -131,6 +147,7 @@ export function BillPanel({ order, canCollect, onClose, onChanged, lite = false 
       });
       setBill(result.bill);
       setAmount('');
+      setTendered('');
       setTip('');
       setReference('');
       setSelectedLines([]);
@@ -386,6 +403,17 @@ export function BillPanel({ order, canCollect, onClose, onChanged, lite = false 
                       onChange={(event) => setAmount(event.target.value)}
                     />
                   </label>
+                  {method === 'cash' && (
+                    <label>
+                      <span>¿Con cuánto paga?</span>
+                      <input
+                        inputMode="decimal"
+                        placeholder="Pago justo"
+                        value={tendered}
+                        onChange={(event) => setTendered(event.target.value)}
+                      />
+                    </label>
+                  )}
                   {!lite && (
                     <>
                       <label>
@@ -408,6 +436,14 @@ export function BillPanel({ order, canCollect, onClose, onChanged, lite = false 
                     </>
                   )}
                 </div>
+
+                {method === 'cash' && (change !== null || cashShort) && (
+                  <p className={`bill-hint ${cashShort ? 'is-error' : 'is-change'}`}>
+                    {cashShort
+                      ? `Falta ${formatCents((amountCents ?? 0) - (tenderedCents ?? 0))} para cubrir el importe.`
+                      : `Vuelto: ${formatCents(change ?? 0)}`}
+                  </p>
+                )}
 
                 {!lite && (
                   <div className="bill-tip-row">
