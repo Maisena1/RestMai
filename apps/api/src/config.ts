@@ -49,4 +49,6 @@ export const config = {
   backupDir: process.env.BACKUP_DIR?.trim() || path.join(repoRoot, 'data', 'backups'),
   backupIntervalMinutes: readPositiveInt(process.env.BACKUP_INTERVAL_MINUTES, 360),
   backupKeep: readPositiveInt(process.env.BACKUP_KEEP, 14),
+  /** La API también sirve la web compilada (instalación en el local). */
+  serveWeb: process.env.SERVE_WEB === 'true',
 } as const;

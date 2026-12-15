@@ -20,7 +20,9 @@ export type Permission =
   | 'stock:write'
   | 'dashboard:read'
   | 'users:read'
-  | 'users:write';
+  | 'users:write'
+  | 'staff:read'
+  | 'staff:write';
 
 const ROLE_PERMISSIONS: Record<UserRole, readonly Permission[]> = {
   owner: [
@@ -38,6 +40,8 @@ const ROLE_PERMISSIONS: Record<UserRole, readonly Permission[]> = {
     'stock:read',
     'stock:write',
     'dashboard:read',
+    'staff:read',
+    'staff:write',
   ],
   manager: [
     'catalog:read',
@@ -54,6 +58,8 @@ const ROLE_PERMISSIONS: Record<UserRole, readonly Permission[]> = {
     'stock:read',
     'stock:write',
     'dashboard:read',
+    'staff:read',
+    'staff:write',
   ],
   waiter: ['menu:read', 'orders:read', 'orders:write', 'payments:read'],
   kitchen: ['menu:read', 'orders:read', 'kitchen:read', 'kitchen:write', 'stock:read'],
@@ -125,6 +131,15 @@ export function canManageUsers(role: UserRole): boolean {
 
 export function canViewUsers(role: UserRole): boolean {
   return hasPermission(role, 'users:read');
+}
+
+/** Personal del local (mozos, cocina, caja): lo maneja el dueño/encargado. */
+export function canManageStaff(role: UserRole): boolean {
+  return hasPermission(role, 'staff:write');
+}
+
+export function canViewStaff(role: UserRole): boolean {
+  return hasPermission(role, 'staff:read');
 }
 
 export const ROLE_LABELS: Record<UserRole, string> = {

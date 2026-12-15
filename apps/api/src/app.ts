@@ -3,8 +3,11 @@ import Fastify from 'fastify';
 import cors from '@fastify/cors';
 import jwt from '@fastify/jwt';
 import rateLimit from '@fastify/rate-limit';
+import fastifyStatic from '@fastify/static';
+import path from 'node:path';
+import { existsSync } from 'node:fs';
 import type { HealthResponse } from '@restmai/shared';
-import { APP_VERSION, config } from './config';
+import { APP_VERSION, config, repoRoot } from './config';
 import type { DatabaseConnection } from './db/client';
 import { HttpError, type ApiErrorPayload } from './lib/errors';
 import { registerIdempotency } from './lib/idempotency';
@@ -15,6 +18,8 @@ import { dashboardRoutes } from './routes/dashboard.routes';
 import { kitchenRoutes } from './routes/kitchen.routes';
 import { ordersRoutes } from './routes/orders.routes';
 import { stockRoutes } from './routes/stock.routes';
+import { staffRoutes } from './routes/staff.routes';
+import { systemRoutes } from './routes/system.routes';
 import { usersRoutes } from './routes/users.routes';
 import { RealtimeHub } from './realtime/hub';
 import { realtimeRoutes } from './realtime/routes';
@@ -52,6 +57,13 @@ export function buildApp({
     timeWindow: '1 minute',
   });
   registerIdempotency(app, connection.db);
+
+  // En la instalación del local la API sirve también la web compilada.
+  const webDist = path.join(repoRoot, 'apps', 'web', 'dist');
+  const serveWeb = config.serveWeb && existsSync(path.join(webDist, 'index.html'));
+  if (serveWeb) {
+    app.register(fastifyStatic, { root: webDist });
+  }
   app.register(realtimeRoutes(realtime));
 
   app.setErrorHandler((error, request, reply) => {
@@ -82,7 +94,19 @@ export function buildApp({
     return reply.code(500).send(payload);
   });
 
-  app.setNotFoundHandler((_request, reply) => {
+  app.setNotFoundHandler((request, reply) => {
+    // SPA: cualquier ruta de la web vuelve a index.html.
+    const url = request.raw.url ?? '';
+    if (
+      serveWeb &&
+      request.method === 'GET' &&
+      !url.startsWith('/api') &&
+      !url.startsWith('/ws') &&
+      !url.startsWith('/health')
+    ) {
+      return reply.sendFile('index.html');
+    }
+
     const payload: ApiErrorPayload = {
       error: { code: 'NOT_FOUND', message: 'La ruta solicitada no existe' },
     };
@@ -97,6 +121,8 @@ export function buildApp({
   app.register(stockRoutes(connection.db), { prefix: '/api' });
   app.register(dashboardRoutes(connection.db), { prefix: '/api' });
   app.register(usersRoutes(connection.db), { prefix: '/api' });
+  app.register(staffRoutes(connection.db), { prefix: '/api' });
+  app.register(systemRoutes(), { prefix: '/api' });
 
   app.get('/health', async (_request, reply: FastifyReply) => {
     const { sqlite } = connection;
@@ -159,11 +185,14 @@ export function buildApp({
     return reply.code(databaseOk ? 200 : 503).send(payload);
   });
 
-  app.get('/', async () => ({
-    service: 'restmai-api',
-    version: APP_VERSION,
-    health: '/health',
-  }));
+  app.get('/', async (_request, reply) => {
+    if (serveWeb) return reply.sendFile('index.html');
+    return {
+      service: 'restmai-api',
+      version: APP_VERSION,
+      health: '/health',
+    };
+  });
 
   return app;
 }

@@ -483,3 +483,35 @@ del local.
 - En Lite los ítems confirmados se listan aparte, sin acciones de edición; se pueden agregar rondas
   nuevas a la misma mesa.
 - Confirmar sin ítems pendientes devuelve 409 `NO_PENDING_ITEMS` (no duplica nada).
+
+## D-059 - Primer arranque real
+
+- `npm run setup:first` corre solo sobre una base vacía: crea tenant, local, dueño, mozo opcional y
+  las mesas del salón (sin datos demo). Valida PIN de 4 dígitos con confirmación.
+- Escribe `DEFAULT_TENANT_SLUG` en `.env` con el slug del nombre del restaurante para que el login
+  resuelva el tenant sin configurar nada a mano.
+- Si ya hay datos instalados, aborta y sugiere backup + base nueva.
+
+## D-060 - Personal del local
+
+- `staff:read` / `staff:write` para dueño y encargado: pueden crear mozos, cocina o caja, cambiarles
+  el PIN y activarlos/desactivarlos.
+- Los endpoints `/api/staff` solo tocan roles `waiter`, `kitchen` y `cashier`: la cuenta del dueño y
+  la del programador quedan fuera (el programador las administra por `/api/users`).
+- El rol programador sigue siendo la vía de recuperación cuando nadie puede entrar.
+
+## D-061 - Conexión por QR
+
+- `GET /api/system/network` devuelve las IPv4 no internas del servidor y el puerto de la API.
+- La web arma `http://<ip>:<puerto actual>` y genera el QR en el navegador (`qrcode.react`), sin
+  servicios externos. El QR solo contiene la URL: nunca usuario ni PIN.
+- Se priorizan direcciones privadas y se puede elegir la interfaz si hay varias.
+
+## D-062 - Servicio local y lanzador
+
+- `SERVE_WEB=true` hace que la API sirva la web compilada (`apps/web/dist`) con fallback de SPA: un
+  solo proceso en el puerto 3001 para toda la instalación del local.
+- En Windows: `scripts\instalar.cmd` instala, configura y crea el acceso directo; `start-restmai.cmd`
+  arranca la API minimizada si no está corriendo, espera `/health` y abre el navegador.
+- No se usa Electron ni un .exe único por ahora: el lanzador cumple "abrir y listo" sin sumar
+  ~150 MB ni un rebuild de dependencias nativas.

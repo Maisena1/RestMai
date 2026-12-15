@@ -20,6 +20,7 @@
     "test": "npm run test --workspaces --if-present",
     "db:migrate": "npm run db:migrate --workspace @restmai/api",
     "db:seed": "npm run db:seed --workspace @restmai/api",
+    "setup:first": "npm run setup:first --workspace @restmai/api",
     "db:backup": "npm run db:backup --workspace @restmai/api",
     "user:reset-pin": "npm run user:reset-pin --workspace @restmai/api --",
     "db:reset": "npm run db:reset --workspace @restmai/api",

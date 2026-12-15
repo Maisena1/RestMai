@@ -8,6 +8,7 @@ import type {
   Category,
   CategoryInput,
   CategoryUpdate,
+  CreateStaffInput,
   DashboardSummary,
   FrequentProduct,
   Ingredient,
@@ -21,6 +22,7 @@ import type {
   ModifierGroup,
   ModifierGroupInput,
   ModifierGroupUpdate,
+  NetworkInfo,
   Order,
   Product,
   ProductInput,
@@ -34,6 +36,7 @@ import type {
   StockMovementInput,
   UpdateOrderItemInput,
   UpdateSettingsInput,
+  UpdateStaffInput,
   UserSummary,
 } from '@restmai/shared';
 
@@ -294,6 +297,18 @@ export const api = {
     list: () => request<UserSummary[]>('/users'),
     resetPin: (id: string, pin: string) =>
       request<UserSummary>(`/users/${id}/pin`, { method: 'PATCH', body: { pin } }),
+  },
+  staff: {
+    list: () => request<UserSummary[]>('/staff'),
+    create: (input: CreateStaffInput) =>
+      request<UserSummary>('/staff', { method: 'POST', body: input }),
+    update: (id: string, input: UpdateStaffInput) =>
+      request<UserSummary>(`/staff/${id}`, { method: 'PATCH', body: input }),
+    resetPin: (id: string, pin: string) =>
+      request<UserSummary>(`/staff/${id}/pin`, { method: 'PATCH', body: { pin } }),
+  },
+  system: {
+    network: () => request<NetworkInfo>('/system/network'),
   },
   categories: {
     list: () => request<Category[]>('/categories'),

@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
   canManageCatalog,
+  canViewStaff,
   canViewUsers,
   ROLE_LABELS,
   SERVICE_MODE_DESCRIPTIONS,
@@ -14,6 +15,8 @@ import { useLocationSettings } from '../../location/useLocationSettings';
 import { readTheme, setTheme, type Theme } from '../../lib/theme';
 import { Modal } from '../../components/Modal';
 import { AlertIcon, CheckIcon, GearIcon } from '../../components/icons';
+import { ConnectionPanel } from './ConnectionPanel';
+import { StaffSection } from './StaffSection';
 
 type Notice = { kind: 'success' | 'error'; text: string };
 
@@ -120,6 +123,7 @@ export function SettingsPage() {
 
   const canConfigure = Boolean(user && canManageCatalog(user.role));
   const canSeeUsers = Boolean(user && canViewUsers(user.role));
+  const canSeeStaff = Boolean(user && canViewStaff(user.role));
 
   useEffect(() => {
     if (settings) {
@@ -337,6 +341,10 @@ export function SettingsPage() {
           </div>
         </section>
       )}
+
+      {canConfigure && <ConnectionPanel />}
+
+      {canSeeStaff && <StaffSection />}
 
       {canSeeUsers && (
         <section className="panel settings-panel">

@@ -13,6 +13,7 @@
     "db:generate": "drizzle-kit generate",
     "db:migrate": "tsx src/db/migrate-cli.ts",
     "db:seed": "tsx src/db/seed-cli.ts",
+    "setup:first": "tsx src/db/init-cli.ts",
     "db:backup": "tsx src/db/backup-cli.ts",
     "user:reset-pin": "tsx src/db/user-pin-cli.ts",
     "db:reset": "tsx src/db/reset-cli.ts"
@@ -21,6 +22,7 @@
     "@fastify/cors": "^11.1.0",
     "@fastify/jwt": "^10.2.9",
     "@fastify/rate-limit": "^11.3.0",
+    "@fastify/static": "^11.0.0",
     "@fastify/websocket": "^11.3.8",
     "@restmai/shared": "*",
     "better-sqlite3": "^12.4.1",

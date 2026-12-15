@@ -86,6 +86,7 @@ Todas son opcionales en desarrollo; se leen desde un `.env` en la raíz (ver `.e
 | `DATABASE_PATH`           | `data/maiRest.db`     | Archivo SQLite.                                             |
 | `JWT_SECRET`              | secreto de desarrollo | Firma de los tokens. **Obligatorio en producción.**         |
 | `DEFAULT_TENANT_SLUG`     | `restmai-demo`        | Tenant que resuelve el login mientras hay un solo local.    |
+| `SERVE_WEB`               | `false`               | La API sirve la web compilada (instalación del local).      |
 | `LOG_LEVEL`               | `info`                | Nivel de logs estructurados de Fastify.                     |
 | `RATE_LIMIT_MAX`          | `300`                 | Máximo de requests por minuto y por IP.                     |
 | `LOGIN_RATE_LIMIT_MAX`    | `10`                  | Intentos de login por minuto y por IP.                      |
@@ -114,6 +115,7 @@ Todas son opcionales en desarrollo; se leen desde un `.env` en la raíz (ver `.e
 | `npm run build`                             | Build/typecheck de todos los workspaces.                          |
 | `npm run icons`                             | Regenera los íconos PNG de la PWA.                                |
 | `npm run setup`                             | Migraciones + seed.                                               |
+| `npm run setup:first`                       | Primer arranque real: local, dueño, mozo y mesas (sin demo).      |
 
 ### `dev:all`
 
@@ -306,6 +308,32 @@ Notas:
 - En el local, la PWA se instala desde el navegador y apunta al dominio del VPS (o a la IP local).
 - `JWT_SECRET` es obligatorio con `NODE_ENV=production`: la API no arranca sin él.
 
+## Instalación en la compu del café (Windows)
+
+La compu del local es el servidor: corre la API + la web, y los celulares entran por Wi-Fi.
+
+Requisitos: Windows 10/11, Node.js 22+ y la compu conectada a la misma red que los celulares.
+
+1. Copiar el proyecto a la compu (git clone o zip descomprimido).
+2. Doble clic en `scripts\instalar.cmd`. Hace todo una sola vez:
+   - `npm ci` e instalación de dependencias,
+   - crea `.env` con un `JWT_SECRET` nuevo y `SERVE_WEB=true`,
+   - en el primer arranque pregunta nombre del restaurante/café, nombre del dueño, PIN del
+     dueño con confirmación, nombre del mozo, PIN del mozo con confirmación y cantidad de mesas,
+   - compila la web y crea el acceso directo **RestMai** en el escritorio.
+3. Permitir Node.js en el firewall (una vez, PowerShell como administrador):
+   ```powershell
+   New-NetFirewallRule -DisplayName "RestMai" -Direction Inbound -LocalPort 3001 -Protocol TCP -Action Allow -Profile Private
+   ```
+4. Reservar una IP fija para la compu en el router (para que el QR no cambie).
+5. Uso diario: doble clic en **RestMai** → abre `http://localhost:3001`.
+6. Celulares: en la app, **Configuración → Conexión**, escanear el QR y entrar con el usuario y PIN.
+   La sección Personal permite al dueño agregar más mozos y cambiarles el PIN.
+
+Para actualizar: reemplazar los archivos, `npm ci`, `npm run db:migrate`, `npm run build` y volver a abrir.
+La base y los backups automáticos quedan en `data/`. La API corre en una ventana minimizada
+"RestMai API": para apagarla, cerrá esa ventana.
+
 ## Agregar un local nuevo
 
 Hoy el alta de locales es por base de datos (no hay pantalla de administración de locales). El
@@ -376,5 +404,8 @@ CI (`.github/workflows/ci.yml`) corre lint, typecheck y tests en cada push/PR.
   desde el cobro, rol programador con reset de PIN y comando de rescate. Se suman el menú lateral
   con burger, el nombre del restaurante en el comprobante, las ventas del turno con detalle y
   reimpresión en Caja, y el botón Confirmar pedido.
+- **Extra - Instalación en el local y personal (completada):** primer arranque guiado
+  (`setup:first`), alta de mozos con PIN a cargo del dueño, QR de conexión para celulares y
+  lanzador de Windows con acceso directo.
 
 Decisiones de implementación: [`docs/decisiones.md`](docs/decisiones.md).
