@@ -17,7 +17,7 @@ export function createTestContext(realtime = new RealtimeHub()): TestContext {
   const connection = createDatabase(':memory:');
   migrateDatabase(connection.db);
   const seed = seedDatabase(connection.db);
-  const app = buildApp({ connection, realtime });
+  const app = buildApp({ connection, realtime, serveWeb: false });
 
   return {
     app,

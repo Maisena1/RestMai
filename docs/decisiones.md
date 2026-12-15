@@ -515,3 +515,19 @@ del local.
   arranca la API minimizada si no está corriendo, espera `/health` y abre el navegador.
 - No se usa Electron ni un .exe único por ahora: el lanzador cumple "abrir y listo" sin sumar
   ~150 MB ni un rebuild de dependencias nativas.
+
+## D-063 - Borrado total de datos
+
+- `npm run db:wipe` borra el archivo SQLite (con `-wal`/`-shm`), vuelve a migrar vacío y deja el
+  sistema listo para `setup:first`. Pide escribir `BORRAR`; `--yes` lo saltea y `--backups` borra
+  además `data/backups`.
+- No toca `.env` (el `DEFAULT_TENANT_SLUG` se reescribe al volver a inicializar).
+- `db:reset` sigue existiendo para desarrollo: borra y vuelve a sembrar los datos demo.
+
+## D-064 - Vite accesible desde el celular
+
+- `server.host: true` en `vite.config.ts`: el servidor de desarrollo escucha en la red local para
+  poder probar desde el celular con `http://<IP>:5173`.
+- En la instalación del local no se usa Vite: la API sirve la web compilada en el puerto 3001.
+- Si el celular no conecta: misma Wi-Fi, firewall con Node permitido (el perfil de la red puede ser
+  Público) y router sin aislación de clientes.

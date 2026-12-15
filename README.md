@@ -108,6 +108,7 @@ Todas son opcionales en desarrollo; se leen desde un `.env` en la raíz (ver `.e
 | `npm run db:backup`                         | Copia segura de la base SQLite con la API de backup.              |
 | `npm run user:reset-pin -- <usuario> <pin>` | Rescate: cambia el PIN sin poder entrar.                          |
 | `npm run db:reset`                          | Borra la base, migra y vuelve a sembrar.                          |
+| `npm run db:wipe`                           | Borra todos los datos y deja la base vacía (pide confirmación).   |
 | `npm test`                                  | Tests de todos los workspaces con Vitest.                         |
 | `npm run typecheck`                         | Chequeo de tipos de todos los workspaces.                         |
 | `npm run lint`                              | ESLint + Prettier (solo verifica).                                |
@@ -321,9 +322,12 @@ Requisitos: Windows 10/11, Node.js 22+ y la compu conectada a la misma red que l
    - en el primer arranque pregunta nombre del restaurante/café, nombre del dueño, PIN del
      dueño con confirmación, nombre del mozo, PIN del mozo con confirmación y cantidad de mesas,
    - compila la web y crea el acceso directo **RestMai** en el escritorio.
-3. Permitir Node.js en el firewall (una vez, PowerShell como administrador):
+3. Permitir Node.js en el firewall (una vez, PowerShell como administrador). En redes marcadas
+   como "Pública" (lo habitual en Wi-Fi) el permiso tiene que cubrir ese perfil, o cambiá la red a
+   privada:
    ```powershell
-   New-NetFirewallRule -DisplayName "RestMai" -Direction Inbound -LocalPort 3001 -Protocol TCP -Action Allow -Profile Private
+   New-NetFirewallRule -DisplayName "RestMai" -Direction Inbound -LocalPort 3001 -Protocol TCP -Action Allow -Profile Any
+   # opcional: Set-NetConnectionProfile -InterfaceAlias "Wi-Fi" -NetworkCategory Private
    ```
 4. Reservar una IP fija para la compu en el router (para que el QR no cambie).
 5. Uso diario: doble clic en **RestMai** → abre `http://localhost:3001`.
@@ -333,6 +337,12 @@ Requisitos: Windows 10/11, Node.js 22+ y la compu conectada a la misma red que l
 Para actualizar: reemplazar los archivos, `npm ci`, `npm run db:migrate`, `npm run build` y volver a abrir.
 La base y los backups automáticos quedan en `data/`. La API corre en una ventana minimizada
 "RestMai API": para apagarla, cerrá esa ventana.
+
+Para empezar de cero (borra todo): `npm run db:wipe` (pide escribir `BORRAR`; con `--backups`
+borra también las copias) y después `npm run setup:first`.
+
+En desarrollo, Vite escucha en la red local (`host: true`), así el celular puede probar
+`http://<IP-de-la-compu>:5173` con `npm run dev:all`.
 
 ## Agregar un local nuevo
 

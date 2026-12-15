@@ -28,6 +28,8 @@ export interface BuildAppOptions {
   connection: DatabaseConnection;
   logger?: boolean;
   realtime?: RealtimeHub;
+  /** Servir la web compilada. En tests se apaga para que la raíz sea la de la API. */
+  serveWeb?: boolean;
 }
 
 /**
@@ -37,6 +39,7 @@ export function buildApp({
   connection,
   logger = false,
   realtime = new RealtimeHub(),
+  serveWeb = config.serveWeb,
 }: BuildAppOptions): FastifyInstance {
   const app = Fastify({
     logger: logger
@@ -60,8 +63,8 @@ export function buildApp({
 
   // En la instalación del local la API sirve también la web compilada.
   const webDist = path.join(repoRoot, 'apps', 'web', 'dist');
-  const serveWeb = config.serveWeb && existsSync(path.join(webDist, 'index.html'));
-  if (serveWeb) {
+  const serveBuiltWeb = serveWeb && existsSync(path.join(webDist, 'index.html'));
+  if (serveBuiltWeb) {
     app.register(fastifyStatic, { root: webDist });
   }
   app.register(realtimeRoutes(realtime));
@@ -98,7 +101,7 @@ export function buildApp({
     // SPA: cualquier ruta de la web vuelve a index.html.
     const url = request.raw.url ?? '';
     if (
-      serveWeb &&
+      serveBuiltWeb &&
       request.method === 'GET' &&
       !url.startsWith('/api') &&
       !url.startsWith('/ws') &&
@@ -186,7 +189,7 @@ export function buildApp({
   });
 
   app.get('/', async (_request, reply) => {
-    if (serveWeb) return reply.sendFile('index.html');
+    if (serveBuiltWeb) return reply.sendFile('index.html');
     return {
       service: 'restmai-api',
       version: APP_VERSION,

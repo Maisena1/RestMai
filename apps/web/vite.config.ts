@@ -55,6 +55,8 @@ export default defineConfig({
   server: {
     port: 5173,
     strictPort: true,
+    // Accesible desde el celular en la misma red (misma Wi-Fi que la compu).
+    host: true,
     proxy: {
       '/health': apiTarget,
       '/api': apiTarget,

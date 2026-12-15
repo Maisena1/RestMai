@@ -4,7 +4,7 @@ import { buildApp } from '../src/app';
 import { createDatabase } from '../src/db/client';
 
 const connection = createDatabase(':memory:');
-const app = buildApp({ connection });
+const app = buildApp({ connection, serveWeb: false });
 
 afterAll(async () => {
   await app.close();

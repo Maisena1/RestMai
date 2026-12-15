@@ -14,6 +14,7 @@
     "db:migrate": "tsx src/db/migrate-cli.ts",
     "db:seed": "tsx src/db/seed-cli.ts",
     "setup:first": "tsx src/db/init-cli.ts",
+    "db:wipe": "tsx src/db/wipe-cli.ts",
     "db:backup": "tsx src/db/backup-cli.ts",
     "user:reset-pin": "tsx src/db/user-pin-cli.ts",
     "db:reset": "tsx src/db/reset-cli.ts"
