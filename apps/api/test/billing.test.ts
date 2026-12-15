@@ -1,5 +1,10 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import type { BillSummary, CashSessionSummary, RealtimeEvent } from '@restmai/shared';
+import type {
+  BillSummary,
+  CashSessionSale,
+  CashSessionSummary,
+  RealtimeEvent,
+} from '@restmai/shared';
 import { DEMO_TENANT, productId, tableId } from '../src/db/seed-data';
 import { bearer, createTestContext, loginAs, CASHIER, WAITER, type TestContext } from './helpers';
 
@@ -280,6 +285,46 @@ describe('caja y cobros', () => {
       payload: { countedCents: 0 },
     });
     expect(closeAgain.statusCode).toBe(409);
+  });
+
+  it('lista las ventas del turno con mesa, hora y medios de pago', async () => {
+    const sessions = await context.app.inject({
+      method: 'GET',
+      url: '/api/cash/sessions',
+      headers: bearer(cashierToken),
+    });
+    const sessionId = (sessions.json() as CashSessionSummary[])[0]!.id;
+
+    const response = await context.app.inject({
+      method: 'GET',
+      url: `/api/cash/sessions/${sessionId}/sales`,
+      headers: bearer(cashierToken),
+    });
+    expect(response.statusCode).toBe(200);
+    const sales = response.json() as CashSessionSale[];
+    expect(sales).toHaveLength(1);
+    expect(sales[0]).toMatchObject({
+      tableName: 'Mesa 1',
+      paidCents: orderTotalCents,
+      tipCents: 1000,
+    });
+    expect(sales[0]!.methods.sort()).toEqual(['card', 'cash']);
+    expect(sales[0]!.payments).toHaveLength(2);
+    expect(sales[0]!.paidAt).toMatch(/^\d{4}-\d{2}-\d{2}T/);
+
+    const denied = await context.app.inject({
+      method: 'GET',
+      url: `/api/cash/sessions/${sessionId}/sales`,
+      headers: bearer(waiterToken),
+    });
+    expect(denied.statusCode).toBe(403);
+
+    const missing = await context.app.inject({
+      method: 'GET',
+      url: '/api/cash/sessions/00000000-0000-4000-8000-000000000099/sales',
+      headers: bearer(cashierToken),
+    });
+    expect(missing.statusCode).toBe(404);
   });
 
   it('marca la mesa cuando el mozo pide la cuenta', async () => {

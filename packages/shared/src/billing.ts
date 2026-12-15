@@ -32,6 +32,8 @@ export interface BillLine {
 
 export interface BillSummary {
   orderId: string;
+  /** Nombre del restaurante/cafetería configurado en el local. */
+  locationName: string;
   tableName: string;
   guestCount: number;
   openedAt: string;
@@ -69,6 +71,30 @@ export interface CashSessionSummary {
   closedByName: string | null;
   notes: string | null;
 }
+
+/** Una mesa cobrada dentro de un turno de caja (para el detalle y la reimpresión). */
+export interface CashSessionSale {
+  orderId: string;
+  tableName: string;
+  orderStatus: string;
+  guestCount: number;
+  openedAt: string;
+  /** Hora del último pago de la mesa. */
+  paidAt: string;
+  paidCents: Cents;
+  tipCents: Cents;
+  methods: PaymentMethod[];
+  payments: Payment[];
+}
+
+/** Etiquetas de medios de pago compartidas por la web. */
+export const PAYMENT_METHOD_LABELS: Record<PaymentMethod, string> = {
+  cash: 'Efectivo',
+  card: 'Tarjeta',
+  transfer: 'Transferencia',
+  qr: 'QR',
+  other: 'Otro',
+};
 
 /* ------------------------------------------------------------------ */
 /* Cálculos de cobro                                                   */

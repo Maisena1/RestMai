@@ -110,6 +110,8 @@ export function SettingsPage() {
   const [theme, setThemeState] = useState<Theme>(() => readTheme());
   const [mode, setMode] = useState<ServiceMode>(settings?.serviceMode ?? 'full');
   const [target, setTarget] = useState(String(settings?.prepTargetMinutes ?? 15));
+  const [restaurantName, setRestaurantName] = useState(settings?.locationName ?? '');
+  const [savingName, setSavingName] = useState(false);
   const [savingMode, setSavingMode] = useState(false);
   const [savingTarget, setSavingTarget] = useState(false);
   const [notice, setNotice] = useState<Notice | null>(null);
@@ -123,6 +125,7 @@ export function SettingsPage() {
     if (settings) {
       setMode(settings.serviceMode);
       setTarget(String(settings.prepTargetMinutes));
+      setRestaurantName(settings.locationName);
     }
   }, [settings]);
 
@@ -147,6 +150,27 @@ export function SettingsPage() {
   function chooseTheme(next: Theme) {
     setTheme(next);
     setThemeState(next);
+  }
+
+  async function saveName() {
+    const trimmed = restaurantName.trim();
+    if (trimmed.length < 2) {
+      setNotice({ kind: 'error', text: 'El nombre debe tener al menos 2 letras.' });
+      return;
+    }
+    setSavingName(true);
+    try {
+      await api.settings.update({ name: trimmed });
+      await refresh();
+      setNotice({ kind: 'success', text: 'Nombre del restaurante guardado.' });
+    } catch (error) {
+      setNotice({
+        kind: 'error',
+        text: error instanceof ApiError ? error.message : 'No pudimos guardar el nombre.',
+      });
+    } finally {
+      setSavingName(false);
+    }
   }
 
   async function saveMode(next: ServiceMode) {
@@ -234,6 +258,38 @@ export function SettingsPage() {
           ))}
         </div>
       </section>
+
+      {canConfigure && (
+        <section className="panel settings-panel">
+          <div className="section-head">
+            <h2>Nombre del restaurante</h2>
+          </div>
+          <p className="muted">Es el nombre que aparece en el comprobante no fiscal.</p>
+          <div className="cash-open-fields">
+            <label>
+              <span>Nombre del restaurante/café</span>
+              <input
+                value={restaurantName}
+                maxLength={80}
+                onChange={(event) => setRestaurantName(event.target.value)}
+                placeholder="Ej.: Café Central"
+              />
+            </label>
+            <button
+              type="button"
+              className="button-primary"
+              onClick={() => void saveName()}
+              disabled={
+                savingName ||
+                restaurantName.trim().length < 2 ||
+                restaurantName.trim() === settings?.locationName
+              }
+            >
+              {savingName ? 'Guardando…' : 'Guardar nombre'}
+            </button>
+          </div>
+        </section>
+      )}
 
       {canConfigure && (
         <section className="panel settings-panel">

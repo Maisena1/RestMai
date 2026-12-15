@@ -14,6 +14,7 @@ import {
   getBill,
   getOpenCashSession,
   listCashSessions,
+  listCashSessionSales,
   openCashSession,
   registerPayment,
   removePayment,
@@ -83,6 +84,11 @@ export function billingRoutes(db: AppDatabase, hub: RealtimeHub) {
       const parsed = Number(query.limit);
       const limit = Number.isInteger(parsed) && parsed > 0 && parsed <= 50 ? parsed : 10;
       return listCashSessions(db, request.user.tenantId, locationId(request.user), limit);
+    });
+
+    app.get('/cash/sessions/:id/sales', { preHandler: canReadCash }, async (request) => {
+      const id = parseIdParam(request.params);
+      return listCashSessionSales(db, request.user.tenantId, locationId(request.user), id);
     });
 
     app.post('/cash/open', { preHandler: canWriteCash }, async (request, reply) => {

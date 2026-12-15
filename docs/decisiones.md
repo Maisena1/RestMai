@@ -440,3 +440,46 @@ del local.
 - Si la API responde `CASH_SESSION_CLOSED`, se ofrece abrir una caja nueva con un fondo inicial y
   reintentar el cobro automáticamente. El mismo aviso aplica al modo Completo.
 - El comprobante no fiscal es el mismo en los dos modos.
+
+## D-054 - Tema oscuro con tokens semánticos
+
+- Los colores de superficie y texto salen de variables: `--field-bg`, `--card-bg`, `--topbar-bg`,
+  `--topbar-border`, `--on-accent`, `--paper`/`--paper-ink`. El tema oscuro solo redefine las
+  variables, no cada componente.
+- El comprobante queda siempre blanco con texto negro (`--paper`): es papel/PDF, también en modo
+  oscuro.
+- Un test (`apps/web/test/theme.test.ts`) falla si vuelve a aparecer un `background: #fff` o un
+  texto negro fijo fuera de los bloques de tema y del comprobante.
+
+## D-055 - Navegación lateral con burger
+
+- La barra superior queda con burger, marca, indicador offline y avatar. El menú se abre como
+  drawer lateral con backdrop, se cierra al navegar o con Escape.
+- El mismo drawer se usa en celular y escritorio: una sola navegación para mantener.
+- Usuario, rol y cerrar sesión viven al pie del drawer.
+
+## D-056 - Nombre del restaurante
+
+- Configuración permite editar el nombre del local (`PATCH /api/settings` con `name`) y se guarda en
+  `locations.name`.
+- El comprobante no fiscal usa `BillSummary.locationName`, el nombre configurado, no la marca
+  "RestMai". La marca del producto en la barra y el login no cambian.
+
+## D-057 - Ventas del turno y reimpresión
+
+- `GET /api/cash/sessions/:id/sales` (permiso `cash:read`) agrupa los pagos de un turno por mesa con
+  hora del último pago, medios usados, propina y pagos individuales.
+- En Caja cada mesa se puede ampliar para ver ítems de la cuenta, pagos y reimprimir el comprobante.
+- La reimpresión reutiliza el componente `Receipt` y la cuenta actual del pedido; como la mesa se
+  cierra al cobrarse, coincide con el comprobante original.
+- El historial de turnos permite ver las ventas de cualquier turno cerrado.
+
+## D-058 - Confirmar pedido
+
+- `POST /api/orders/:id/confirm` decide según el modo del local:
+  - **Completo:** reutiliza el envío a cocina/barra y genera las comandas por estación.
+  - **Lite:** marca los ítems pendientes como `delivered` (servidos en la mesa) sin tickets ni
+    estaciones.
+- En Lite los ítems confirmados se listan aparte, sin acciones de edición; se pueden agregar rondas
+  nuevas a la misma mesa.
+- Confirmar sin ítems pendientes devuelve 409 `NO_PENDING_ITEMS` (no duplica nada).

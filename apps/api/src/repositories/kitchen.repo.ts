@@ -309,6 +309,7 @@ export function updateLocationSettings(
   const current = getLocationSettings(db, tenantId, locationId);
   db.update(locations)
     .set({
+      ...(input.name !== undefined ? { name: input.name } : {}),
       ...(input.prepTargetMinutes !== undefined
         ? { prepTargetMinutes: input.prepTargetMinutes }
         : {}),

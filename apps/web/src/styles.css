@@ -26,6 +26,14 @@
   --shadow-card: 0 1px 0 rgba(28, 25, 23, 0.04), 0 10px 30px -26px rgba(28, 25, 23, 0.35);
   --font-sans: 'Segoe UI', system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif;
   --font-display: Georgia, 'Times New Roman', serif;
+  /* Superficies semánticas: el modo oscuro solo redefine estas variables. */
+  --field-bg: #ffffff;
+  --card-bg: #ffffff;
+  --topbar-bg: rgba(245, 239, 228, 0.88);
+  --topbar-border: rgba(225, 215, 199, 0.6);
+  --on-accent: #fff8f2;
+  --paper: #ffffff;
+  --paper-ink: #111111;
   color-scheme: light;
 }
 
@@ -53,6 +61,10 @@
   --bar-soft: #14262f;
   --shadow-soft: 0 18px 50px -32px rgba(0, 0, 0, 0.85);
   --shadow-card: 0 1px 0 rgba(255, 255, 255, 0.03), 0 10px 30px -26px rgba(0, 0, 0, 0.85);
+  --field-bg: #2b241c;
+  --card-bg: #27211a;
+  --topbar-bg: rgba(20, 17, 14, 0.88);
+  --topbar-border: rgba(55, 47, 38, 0.8);
   color-scheme: dark;
 }
 
@@ -61,15 +73,6 @@
     radial-gradient(circle at 10% 0%, rgba(242, 106, 61, 0.09), transparent 32%),
     radial-gradient(circle at 92% 8%, rgba(92, 194, 140, 0.06), transparent 30%),
     radial-gradient(rgba(255, 255, 255, 0.035) 1px, transparent 1px);
-}
-
-:root[data-theme='dark'] .kds-ticket,
-:root[data-theme='dark'] .kds-ticket-skeleton {
-  background: var(--surface);
-}
-
-:root[data-theme='dark'] .kds-ticket-skeleton {
-  background-image: linear-gradient(90deg, var(--surface), var(--surface-2), var(--surface));
 }
 
 *,
@@ -259,7 +262,7 @@ fieldset {
 .button-primary {
   border: 0;
   background: var(--accent);
-  color: #fff8f2;
+  color: var(--on-accent);
   box-shadow: 0 14px 26px -18px rgba(224, 82, 43, 0.9);
 }
 
@@ -387,7 +390,7 @@ fieldset {
 
 .notice-info {
   background: var(--accent-soft);
-  color: #7a2e16;
+  color: var(--accent-strong);
   border: 1px solid rgba(224, 82, 43, 0.18);
 }
 
@@ -627,7 +630,7 @@ fieldset {
   padding: 9px 12px;
   border: 1px solid var(--line);
   border-radius: 14px;
-  background: #fff;
+  background: var(--card-bg);
   text-align: left;
   transition:
     border-color 140ms ease,
@@ -696,7 +699,7 @@ fieldset {
   height: 20px;
   border-radius: 50%;
   background: var(--accent);
-  color: #fff;
+  color: var(--on-accent);
 }
 
 .staff-skeleton {
@@ -804,7 +807,7 @@ fieldset {
   min-height: 56px;
   border: 1px solid var(--line);
   border-radius: 14px;
-  background: #fff;
+  background: var(--card-bg);
   font-size: 1.3rem;
   font-weight: 600;
   color: var(--ink);
@@ -857,9 +860,9 @@ fieldset {
   align-items: center;
   gap: 16px;
   padding: 14px 0;
-  background: rgba(245, 239, 228, 0.88);
+  background: var(--topbar-bg);
   backdrop-filter: blur(12px);
-  border-bottom: 1px solid rgba(225, 215, 199, 0.6);
+  border-bottom: 1px solid var(--topbar-border);
 }
 
 .main-nav {
@@ -1074,7 +1077,7 @@ fieldset {
 }
 
 .search-field input::placeholder {
-  color: #9a9083;
+  color: var(--muted);
 }
 
 .search-clear {
@@ -1612,7 +1615,7 @@ textarea {
   padding: 0 13px;
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-sm);
-  background: #fff;
+  background: var(--field-bg);
   color: var(--ink);
   font-size: 0.92rem;
   transition:
@@ -1637,7 +1640,7 @@ textarea:focus {
 
 input::placeholder,
 textarea::placeholder {
-  color: #a2988a;
+  color: var(--muted);
 }
 
 .money-input {
@@ -1646,7 +1649,7 @@ textarea::placeholder {
   min-height: 46px;
   border: 1px solid var(--line-strong);
   border-radius: var(--radius-sm);
-  background: #fff;
+  background: var(--field-bg);
   transition:
     border-color 140ms ease,
     box-shadow 140ms ease;
@@ -1745,7 +1748,7 @@ textarea::placeholder {
   padding: 11px 12px;
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
-  background: #fff;
+  background: var(--card-bg);
   transition:
     border-color 140ms ease,
     background-color 140ms ease;
@@ -1935,7 +1938,7 @@ textarea::placeholder {
   padding: 5px 9px;
   border: 1px solid var(--line);
   border-radius: 999px;
-  background: #fff;
+  background: var(--card-bg);
   font-size: 0.75rem;
 }
 
@@ -2534,7 +2537,7 @@ textarea::placeholder {
   gap: 2px;
   border: 1px solid var(--line-strong);
   border-radius: 999px;
-  background: #fff;
+  background: var(--card-bg);
   overflow: hidden;
 }
 
@@ -2776,7 +2779,7 @@ textarea::placeholder {
 }
 
 .order-item.is-pending {
-  background: #fff;
+  background: var(--card-bg);
 }
 
 .order-item-main {
@@ -2876,7 +2879,7 @@ textarea::placeholder {
   padding: 12px 14px;
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
-  background: #fff;
+  background: var(--card-bg);
 }
 
 .ticket-head {
@@ -3069,7 +3072,7 @@ textarea::placeholder {
   padding: 7px 10px;
   border: 1px solid var(--line);
   border-radius: 10px;
-  background: #fff;
+  background: var(--card-bg);
   text-align: left;
   transition:
     border-color 130ms ease,
@@ -3138,7 +3141,7 @@ textarea::placeholder {
   padding: 9px 10px;
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
-  background: #fff;
+  background: var(--card-bg);
   text-align: left;
   transition:
     border-color 130ms ease,
@@ -3301,7 +3304,7 @@ textarea::placeholder {
   padding: 8px 12px;
   border: 1px solid var(--line);
   border-radius: 11px;
-  background: #fff;
+  background: var(--card-bg);
   text-align: left;
   transition:
     border-color 130ms ease,
@@ -3355,7 +3358,7 @@ textarea::placeholder {
   padding: 11px 13px;
   border: 1px solid var(--line);
   border-radius: var(--radius-sm);
-  background: #fff;
+  background: var(--card-bg);
   text-align: left;
   transition:
     border-color 130ms ease,
@@ -3693,7 +3696,7 @@ textarea::placeholder {
   border: 1px solid var(--line);
   border-left: 4px solid var(--line-strong);
   border-radius: var(--radius-sm);
-  background: #fff;
+  background: var(--card-bg);
   box-shadow: 0 10px 24px -24px rgba(28, 25, 23, 0.4);
 }
 
@@ -3887,7 +3890,7 @@ textarea::placeholder {
 .kds-ticket-skeleton {
   min-height: 168px;
   border-radius: var(--radius-sm);
-  background: linear-gradient(90deg, #fff, var(--surface), #fff);
+  background: linear-gradient(90deg, var(--card-bg), var(--surface), var(--card-bg));
   background-size: 200% 100%;
   animation: shimmer 1.4s ease-in-out infinite;
   border: 1px solid var(--line);
@@ -4302,8 +4305,8 @@ textarea::placeholder {
   padding: 16px;
   border: 1px solid var(--line);
   border-radius: 4px;
-  background: #fff;
-  color: #111;
+  background: var(--paper);
+  color: var(--paper-ink);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   font-size: 0.72rem;
   line-height: 1.45;
@@ -5190,4 +5193,214 @@ textarea::placeholder {
 
 .bill-cash-closed .bill-fields {
   align-items: end;
+}
+
+/* ---------- Menu lateral con burger ---------- */
+
+.topbar {
+  grid-template-columns: auto 1fr auto;
+}
+
+.topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  justify-self: end;
+}
+
+.burger-button {
+  justify-self: start;
+}
+
+.nav-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 60;
+  background: rgba(0, 0, 0, 0.45);
+  animation: fadeIn 160ms ease;
+}
+
+.side-nav {
+  position: fixed;
+  top: 0;
+  left: 0;
+  bottom: 0;
+  z-index: 70;
+  display: flex;
+  flex-direction: column;
+  width: min(320px, 86vw);
+  background: var(--surface);
+  border-right: 1px solid var(--line);
+  box-shadow: 24px 0 60px -40px rgba(0, 0, 0, 0.6);
+  transform: translateX(-102%);
+  transition: transform 220ms cubic-bezier(0.22, 1, 0.36, 1);
+  visibility: hidden;
+}
+
+.side-nav.is-open {
+  transform: translateX(0);
+  visibility: visible;
+}
+
+.side-nav-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  padding: 16px;
+  border-bottom: 1px solid var(--line);
+}
+
+.side-nav-links {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  flex: 1;
+  padding: 12px;
+  overflow-y: auto;
+}
+
+.side-nav-links .nav-link {
+  width: 100%;
+  justify-content: flex-start;
+  border-radius: 12px;
+}
+
+.side-nav-foot {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 14px 16px calc(16px + env(safe-area-inset-bottom));
+  border-top: 1px solid var(--line);
+}
+
+.side-nav-foot .session-meta {
+  text-align: left;
+}
+
+.side-nav-foot .button-secondary {
+  width: 100%;
+  justify-content: center;
+}
+
+@media (max-width: 640px) {
+  .topbar {
+    padding: 10px 0;
+  }
+
+  .topbar .brand-name {
+    display: none;
+  }
+}
+
+/* ---------- Ventas y detalles en Caja ---------- */
+
+.cash-sales {
+  margin-bottom: 16px;
+}
+
+.cash-sale-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.cash-sale-list > li {
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.cash-sale-list > li.is-open {
+  border-color: var(--accent);
+}
+
+.cash-sale-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  width: 100%;
+  padding: 10px 12px;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+}
+
+.cash-sale-table {
+  font-weight: 700;
+}
+
+.cash-sale-time {
+  font-size: 0.76rem;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.cash-sale-methods {
+  font-size: 0.72rem;
+  color: var(--ink-soft);
+}
+
+.cash-sale-tip {
+  font-size: 0.7rem;
+  color: var(--green);
+}
+
+.cash-sale-row strong {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+}
+
+.cash-sale-chevron {
+  width: 22px;
+  text-align: center;
+  font-weight: 800;
+  color: var(--muted);
+}
+
+.cash-sale-detail {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 12px 12px;
+  border-top: 1px dashed var(--line);
+}
+
+.cash-sale-items,
+.cash-sale-payments {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding-top: 8px;
+  font-size: 0.78rem;
+}
+
+.cash-sale-items li {
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.cash-sale-payments li {
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  flex-wrap: wrap;
+  color: var(--ink-soft);
+}
+
+.cash-sale-payments li strong {
+  margin-left: auto;
+  color: var(--ink);
+}
+
+.cash-sale-detail .button-small {
+  align-self: flex-start;
+}
+
+.order-item.is-served {
+  border-left: 3px solid var(--green);
 }

@@ -13,6 +13,7 @@ import { parseIdParam, parseWith } from '../lib/validation';
 import {
   addItemToOrder,
   cancelOrder,
+  confirmOrderItems,
   getOrder,
   listAreasWithTables,
   listFrequentProducts,
@@ -88,6 +89,16 @@ export function ordersRoutes(db: AppDatabase, hub: RealtimeHub) {
       broadcastKitchenUpdated(hub, request.user.tenantId);
       broadcastOrderUpdated(hub, request.user.tenantId, order.id);
       return order;
+    });
+
+    app.post('/orders/:id/confirm', { preHandler: canWrite }, async (request) => {
+      const id = parseIdParam(request.params);
+      const result = confirmOrderItems(db, request.user.tenantId, id, request.user.sub);
+      if (result.serviceMode === 'full') {
+        broadcastKitchenUpdated(hub, request.user.tenantId);
+      }
+      broadcastOrderUpdated(hub, request.user.tenantId, id);
+      return result.order;
     });
 
     app.post('/orders/:id/move', { preHandler: canWrite }, async (request) => {

@@ -10,6 +10,7 @@ import {
 } from '@restmai/shared';
 import { ApiError, api } from '../../lib/api';
 import { formatTime } from '../../lib/format';
+import { Receipt } from '../../components/Receipt';
 import { AlertIcon, CheckIcon, TrashIcon } from '../../components/icons';
 
 const METHOD_LABELS: Record<PaymentMethod, string> = {
@@ -505,54 +506,7 @@ export function BillPanel({ order, canCollect, onClose, onChanged, lite = false 
             )}
           </div>
 
-          {showReceipt && (
-            <div className="receipt-print-area">
-              <div className="receipt">
-                <header className="receipt-head">
-                  <strong>RestMai</strong>
-                  <span>Comprobante NO fiscal</span>
-                </header>
-                <div className="receipt-meta">
-                  <span>{bill.tableName}</span>
-                  <span>{formatTime(bill.openedAt)}</span>
-                  <span>{bill.guestCount} personas</span>
-                </div>
-                <ul className="receipt-lines">
-                  {bill.lines.map((line) => (
-                    <li key={line.id}>
-                      <span>
-                        {line.quantity}× {line.productName}
-                      </span>
-                      <span>{formatCents(line.totalCents)}</span>
-                    </li>
-                  ))}
-                </ul>
-                <div className="receipt-total">
-                  <span>Total</span>
-                  <strong>{formatCents(bill.totalCents)}</strong>
-                </div>
-                <ul className="receipt-payments">
-                  {bill.payments.map((payment) => (
-                    <li key={payment.id}>
-                      <span>{METHOD_LABELS[payment.method]}</span>
-                      <span>{formatCents(payment.amountCents)}</span>
-                    </li>
-                  ))}
-                  {bill.tipCents > 0 && (
-                    <li>
-                      <span>Propina</span>
-                      <span>{formatCents(bill.tipCents)}</span>
-                    </li>
-                  )}
-                </ul>
-                <p className="receipt-foot">
-                  Documento no fiscal · No válido como factura
-                  <br />
-                  ¡Gracias por su visita!
-                </p>
-              </div>
-            </div>
-          )}
+          {showReceipt && <Receipt bill={bill} />}
 
           {notice && (
             <div

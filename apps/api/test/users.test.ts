@@ -159,4 +159,30 @@ describe('configuración del local', () => {
     });
     expect(denied.statusCode).toBe(403);
   });
+
+  it('guarda el nombre del restaurante que va al comprobante', async () => {
+    const update = await context.app.inject({
+      method: 'PATCH',
+      url: '/api/settings',
+      headers: bearer(managerToken),
+      payload: { name: 'Café Central' },
+    });
+    expect(update.statusCode).toBe(200);
+    expect(update.json()).toMatchObject({ locationName: 'Café Central' });
+
+    const read = await context.app.inject({
+      method: 'GET',
+      url: '/api/settings',
+      headers: bearer(managerToken),
+    });
+    expect((read.json() as LocationSettings).locationName).toBe('Café Central');
+
+    const tooShort = await context.app.inject({
+      method: 'PATCH',
+      url: '/api/settings',
+      headers: bearer(managerToken),
+      payload: { name: 'X' },
+    });
+    expect(tooShort.statusCode).toBe(400);
+  });
 });

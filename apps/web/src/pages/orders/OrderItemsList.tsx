@@ -19,6 +19,8 @@ interface OrderItemsListProps {
   busyItemId: string | null;
   /** Modo Lite: sin comandas ni estaciones, todo queda en la mesa. */
   lite?: boolean;
+  /** Todos los ítems del pedido para el modo Lite (incluye los confirmados). */
+  liteItems?: OrderItem[];
   onQuantityChange: (item: OrderItem, quantity: number) => void;
   onRemove: (item: OrderItem) => void;
   onNoteChange: (item: OrderItem, notes: string | null) => void;
@@ -177,6 +179,7 @@ export function OrderItemsList({
   canEdit,
   busyItemId,
   lite = false,
+  liteItems,
   onQuantityChange,
   onRemove,
   onNoteChange,
@@ -184,8 +187,11 @@ export function OrderItemsList({
   const visibleTickets = lite
     ? []
     : tickets.filter((ticket) => ticket.status !== 'cancelled' && ticket.items.length > 0);
+  const servedLiteItems = lite
+    ? (liteItems ?? []).filter((item) => item.status !== 'pending' && item.status !== 'cancelled')
+    : [];
 
-  if (pendingItems.length === 0 && visibleTickets.length === 0) {
+  if (pendingItems.length === 0 && visibleTickets.length === 0 && servedLiteItems.length === 0) {
     return (
       <div className="order-empty">
         <p>Todavía no hay ítems en este pedido.</p>
@@ -199,7 +205,7 @@ export function OrderItemsList({
       {pendingItems.length > 0 && (
         <section className="order-group" aria-labelledby="pending-title">
           <div className="order-group-head">
-            <h2 id="pending-title">{lite ? 'En la mesa' : 'Para enviar'}</h2>
+            <h2 id="pending-title">{lite ? 'Para confirmar' : 'Para enviar'}</h2>
             <span className="section-count">{pendingItems.length}</span>
           </div>
           <ul className="order-list">
@@ -213,6 +219,42 @@ export function OrderItemsList({
                 onRemove={onRemove}
                 onNoteChange={onNoteChange}
               />
+            ))}
+          </ul>
+        </section>
+      )}
+
+      {servedLiteItems.length > 0 && (
+        <section className="order-group" aria-labelledby="served-title">
+          <div className="order-group-head">
+            <h2 id="served-title">En la mesa</h2>
+            <span className="section-count">{servedLiteItems.length}</span>
+          </div>
+          <ul className="order-list">
+            {servedLiteItems.map((item) => (
+              <li key={item.id} className="order-item is-served">
+                <div className="order-item-main">
+                  <div className="order-item-title">
+                    <span className="qty-badge">{item.quantity}×</span>
+                    <strong>{item.productName}</strong>
+                    <span className="item-state item-state-delivered">Confirmado</span>
+                    <span className="order-item-total">{formatCents(item.totalCents)}</span>
+                  </div>
+                  {item.modifiers.length > 0 && (
+                    <ul className="order-item-modifiers">
+                      {item.modifiers.map((modifier) => (
+                        <li key={modifier.id}>
+                          {modifier.name}
+                          {modifier.priceCents > 0 && (
+                            <span> + {formatCents(modifier.priceCents)}</span>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  )}
+                  {item.notes && <p className="order-item-note">Nota: {item.notes}</p>}
+                </div>
+              </li>
             ))}
           </ul>
         </section>

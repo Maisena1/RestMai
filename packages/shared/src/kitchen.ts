@@ -40,12 +40,19 @@ export interface LocationSettings {
 
 export const updateSettingsSchema = z
   .object({
+    name: z.string().trim().min(2).max(80).optional(),
     prepTargetMinutes: z.number().int().min(1).max(120).optional(),
     serviceMode: serviceModeSchema.optional(),
   })
-  .refine((value) => value.prepTargetMinutes !== undefined || value.serviceMode !== undefined, {
-    message: 'Indicá al menos un ajuste',
-  });
+  .refine(
+    (value) =>
+      value.name !== undefined ||
+      value.prepTargetMinutes !== undefined ||
+      value.serviceMode !== undefined,
+    {
+      message: 'Indicá al menos un ajuste',
+    },
+  );
 
 export type UpdateSettingsInput = z.infer<typeof updateSettingsSchema>;
 

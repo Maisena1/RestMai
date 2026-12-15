@@ -6,8 +6,9 @@ volver la conexión.
 
 > **Estado: Fase 9 completada.** Sistema completo con dos modos de operación por local: **Completo**
 > (restaurante con cocina, barra y KDS) y **Lite** (cafetería chica: pedido directo en la mesa,
-> sin pantalla de cocina y cobro simple con medio de pago). Configuración con tema claro/oscuro y
-> usuarios con recuperación de PIN a cargo del rol programador.
+> sin pantalla de cocina y cobro simple con medio de pago). Configuración con tema claro/oscuro,
+> nombre del restaurante para el comprobante, menú lateral, ventas del turno con reimpresión en
+> Caja y recuperación de PIN a cargo del rol programador.
 
 ## Stack
 
@@ -227,6 +228,8 @@ Formato de error uniforme: `{"error": {"code": "CODIGO", "message": "Texto para 
 | GET    | `/api/dashboard`                 | `dashboard:read` | Ventas del día, series, ranking y alertas del local.  |
 | GET    | `/api/users`                     | `users:read`     | Usuarios del tenant (solo programador).               |
 | PATCH  | `/api/users/:id/pin`             | `users:write`    | Resetea el PIN de un usuario.                         |
+| POST   | `/api/orders/:id/confirm`        | `orders:write`   | Confirma el pedido: comandas o servido según modo.    |
+| GET    | `/api/cash/sessions/:id/sales`   | `cash:read`      | Ventas del turno por mesa, con pagos y horas.         |
 | WS     | `/ws?token=<JWT>`                | autenticado      | Eventos en vivo del local (mesas, pedidos, cocina).   |
 
 Las rutas privadas esperan `Authorization: Bearer <token>`. El token vence a las 12 horas y la web
@@ -370,6 +373,8 @@ CI (`.github/workflows/ci.yml`) corre lint, typecheck y tests en cada push/PR.
   arquitectura y alta de locales.
 - **Extra - Modos Completo/Lite, Configuración y programador (completada):** modo de servicio por
   local, pantalla Configuración con tema claro/oscuro, cobro Lite simplificado con apertura de caja
-  desde el cobro, rol programador con reset de PIN y comando de rescate.
+  desde el cobro, rol programador con reset de PIN y comando de rescate. Se suman el menú lateral
+  con burger, el nombre del restaurante en el comprobante, las ventas del turno con detalle y
+  reimpresión en Caja, y el botón Confirmar pedido.
 
 Decisiones de implementación: [`docs/decisiones.md`](docs/decisiones.md).

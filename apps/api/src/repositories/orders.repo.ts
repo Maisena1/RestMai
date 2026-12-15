@@ -11,6 +11,7 @@ import {
   type OrderItem as OrderItemDto,
   type OpenOrderSummary,
   type Product,
+  type ServiceMode,
   type TableStatus,
   type TableWithOrder,
   type Ticket as TicketDto,
@@ -764,6 +765,58 @@ export function cancelOrder(db: AppDatabase, tenantId: string, orderId: string):
       .where(eq(tables.id, order.tableId))
       .run();
   });
+}
+
+/**
+ * Confirma lo cargado en la mesa según el modo del local:
+ * - Completo: envía las comandas a cocina/barra (mismo flujo de siempre).
+ * - Lite: marca los ítems como servidos en la mesa, sin comandas ni estaciones.
+ */
+export function confirmOrderItems(
+  db: AppDatabase,
+  tenantId: string,
+  orderId: string,
+  userId: string,
+): { order: OrderDto; serviceMode: ServiceMode } {
+  const order = requireOpenOrder(db, tenantId, orderId);
+  const location = db
+    .select({ serviceMode: locations.serviceMode })
+    .from(locations)
+    .where(eq(locations.id, order.locationId))
+    .get();
+  const serviceMode: ServiceMode = location?.serviceMode ?? 'full';
+
+  if (serviceMode === 'full') {
+    return { order: sendOrderItems(db, tenantId, orderId, userId), serviceMode };
+  }
+
+  const pending = db
+    .select({ id: orderItems.id })
+    .from(orderItems)
+    .where(
+      and(
+        eq(orderItems.tenantId, tenantId),
+        eq(orderItems.orderId, orderId),
+        eq(orderItems.status, 'pending'),
+      ),
+    )
+    .all();
+  if (pending.length === 0) {
+    throw new HttpError(409, 'NO_PENDING_ITEMS', 'No hay ítems para confirmar');
+  }
+
+  db.update(orderItems)
+    .set({ status: 'delivered', updatedAt: now() })
+    .where(
+      and(
+        eq(orderItems.tenantId, tenantId),
+        eq(orderItems.orderId, orderId),
+        eq(orderItems.status, 'pending'),
+      ),
+    )
+    .run();
+
+  return { order: getOrder(db, tenantId, orderId), serviceMode };
 }
 
 /** El mozo pide la cuenta: la mesa queda marcada hasta que se cobre. */

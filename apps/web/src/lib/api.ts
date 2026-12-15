@@ -3,6 +3,7 @@ import type {
   AreaWithTables,
   AuthUser,
   BillSummary,
+  CashSessionSale,
   CashSessionSummary,
   Category,
   CategoryInput,
@@ -209,6 +210,11 @@ export const api = {
     removeItem: (orderId: string, itemId: string) =>
       request<Order>(`/orders/${orderId}/items/${itemId}`, { method: 'DELETE' }),
     send: (orderId: string) => request<Order>(`/orders/${orderId}/send`, { method: 'POST' }),
+    confirm: (orderId: string) =>
+      request<Order>(`/orders/${orderId}/confirm`, {
+        method: 'POST',
+        label: 'Confirmar pedido',
+      }),
     move: (orderId: string, tableId: string) =>
       request<Order>(`/orders/${orderId}/move`, { method: 'POST', body: { tableId } }),
     merge: (orderId: string, sourceOrderId: string) =>
@@ -233,6 +239,8 @@ export const api = {
   cash: {
     current: () => request<CashSessionSummary | null>('/cash/current'),
     sessions: (limit = 10) => request<CashSessionSummary[]>(`/cash/sessions?limit=${limit}`),
+    sessionSales: (sessionId: string) =>
+      request<CashSessionSale[]>(`/cash/sessions/${sessionId}/sales`),
     open: (openingCents: number) =>
       request<CashSessionSummary>('/cash/open', { method: 'POST', body: { openingCents } }),
     close: (countedCents: number, notes?: string | null) =>

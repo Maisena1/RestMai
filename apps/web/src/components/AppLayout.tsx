@@ -1,4 +1,5 @@
-import { NavLink, Outlet } from 'react-router-dom';
+import { useEffect, useState } from 'react';
+import { NavLink, Outlet, useLocation } from 'react-router-dom';
 import {
   ROLE_LABELS,
   canManageCatalog,
@@ -18,8 +19,10 @@ import {
   FlameIcon,
   GearIcon,
   LogoutIcon,
+  MenuIcon,
   SlidersIcon,
   TableIcon,
+  XIcon,
 } from '../components/icons';
 import { ReadyNotifications } from '../components/ReadyNotifications';
 import { OfflineIndicator } from '../components/OfflineIndicator';
@@ -29,6 +32,23 @@ import { initials } from '../lib/format';
 export function AppLayout() {
   const { user, logout } = useAuth();
   const { isLite } = useLocationSettings();
+  const location = useLocation();
+  const [navOpen, setNavOpen] = useState(false);
+
+  // Al navegar se cierra el menú lateral.
+  useEffect(() => {
+    setNavOpen(false);
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (!navOpen) return;
+    const onKey = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') setNavOpen(false);
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [navOpen]);
+
   if (!user) return null;
 
   const isAdmin = canManageCatalog(user.role);
@@ -39,99 +59,115 @@ export function AppLayout() {
   const canSeeRoom = hasPermission(user.role, 'orders:read');
   const canSeeMenu = hasPermission(user.role, 'menu:read');
 
+  const linkClass = ({ isActive }: { isActive: boolean }) =>
+    `nav-link ${isActive ? 'is-active' : ''}`;
+
   return (
     <div className="app-shell">
       <header className="topbar">
+        <button
+          type="button"
+          className="icon-button burger-button"
+          aria-label={navOpen ? 'Cerrar menú' : 'Abrir menú'}
+          aria-expanded={navOpen}
+          aria-controls="main-nav"
+          onClick={() => setNavOpen((value) => !value)}
+        >
+          {navOpen ? <XIcon size={22} /> : <MenuIcon size={22} />}
+        </button>
         <Brand to="/" />
-        <nav className="main-nav" aria-label="Navegación principal">
+        <div className="topbar-right">
+          <OfflineIndicator />
+          <span className="avatar avatar-sm" aria-hidden="true">
+            {initials(user.name)}
+          </span>
+        </div>
+      </header>
+
+      {navOpen && (
+        <div className="nav-backdrop" role="presentation" onClick={() => setNavOpen(false)} />
+      )}
+
+      <aside
+        id="main-nav"
+        className={`side-nav ${navOpen ? 'is-open' : ''}`}
+        aria-label="Navegación principal"
+        aria-hidden={!navOpen}
+      >
+        <div className="side-nav-head">
+          <Brand to="/" />
+          <button
+            type="button"
+            className="icon-button"
+            onClick={() => setNavOpen(false)}
+            aria-label="Cerrar menú"
+          >
+            <XIcon size={20} />
+          </button>
+        </div>
+
+        <nav className="side-nav-links">
           {canSeeRoom && (
-            <NavLink
-              to="/tables"
-              className={({ isActive }) => `nav-link ${isActive ? 'is-active' : ''}`}
-            >
+            <NavLink to="/tables" className={linkClass}>
               <TableIcon size={20} />
               <span>Salón</span>
             </NavLink>
           )}
           {canSeeMenu && (
-            <NavLink
-              to="/menu"
-              className={({ isActive }) => `nav-link ${isActive ? 'is-active' : ''}`}
-            >
+            <NavLink to="/menu" className={linkClass}>
               <BookIcon size={20} />
               <span>Menú</span>
             </NavLink>
           )}
           {isKitchen && (
-            <NavLink
-              to="/kitchen"
-              className={({ isActive }) => `nav-link ${isActive ? 'is-active' : ''}`}
-            >
+            <NavLink to="/kitchen" className={linkClass}>
               <FlameIcon size={20} />
               <span>Cocina</span>
             </NavLink>
           )}
           {isCash && (
-            <NavLink
-              to="/cash"
-              className={({ isActive }) => `nav-link ${isActive ? 'is-active' : ''}`}
-            >
+            <NavLink to="/cash" className={linkClass}>
               <CashIcon size={20} />
               <span>Caja</span>
             </NavLink>
           )}
           {isStock && (
-            <NavLink
-              to="/stock"
-              className={({ isActive }) => `nav-link ${isActive ? 'is-active' : ''}`}
-            >
+            <NavLink to="/stock" className={linkClass}>
               <BoxIcon size={20} />
               <span>Stock</span>
             </NavLink>
           )}
           {isDashboard && (
-            <NavLink
-              to="/dashboard"
-              className={({ isActive }) => `nav-link ${isActive ? 'is-active' : ''}`}
-            >
+            <NavLink to="/dashboard" className={linkClass}>
               <ChartIcon size={20} />
               <span>Panel</span>
             </NavLink>
           )}
           {isAdmin && (
-            <NavLink
-              to="/admin"
-              className={({ isActive }) => `nav-link ${isActive ? 'is-active' : ''}`}
-            >
+            <NavLink to="/admin" className={linkClass}>
               <SlidersIcon size={20} />
               <span>Administración</span>
             </NavLink>
           )}
-          <NavLink
-            to="/settings"
-            className={({ isActive }) => `nav-link ${isActive ? 'is-active' : ''}`}
-          >
+          <NavLink to="/settings" className={linkClass}>
             <GearIcon size={20} />
             <span>Configuración</span>
           </NavLink>
         </nav>
-        <div className="session">
-          <OfflineIndicator />
-          <span className="avatar avatar-sm" aria-hidden="true">
-            {initials(user.name)}
-          </span>
-          <span className="session-meta">
+
+        <div className="side-nav-foot">
+          <div className="session-meta">
             <span className="session-name">{user.name}</span>
             <span className="session-role">
               {ROLE_LABELS[user.role]}
               {isLite ? ' · Lite' : ''}
             </span>
-          </span>
-          <button type="button" className="icon-button" onClick={logout} aria-label="Cerrar sesión">
-            <LogoutIcon size={20} />
+          </div>
+          <button type="button" className="button-secondary" onClick={logout}>
+            <LogoutIcon size={18} /> Cerrar sesión
           </button>
         </div>
-      </header>
+      </aside>
 
       <main className="app-main">
         <Outlet />

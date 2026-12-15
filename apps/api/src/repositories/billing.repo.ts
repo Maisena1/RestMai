@@ -3,6 +3,7 @@ import {
   type BillLine,
   type BillSummary,
   type CashSessionSummary,
+  type CashSessionSale,
   type CloseCashSessionInput,
   type OpenCashSessionInput,
   type Payment,
@@ -13,6 +14,7 @@ import { createId } from '@restmai/shared';
 import type { AppDatabase } from '../db/client';
 import {
   cashSessions,
+  locations,
   orderItemModifiers,
   orderItems,
   orders,
@@ -31,9 +33,10 @@ const now = (): string => new Date().toISOString();
 
 function requireOrder(db: AppDatabase, tenantId: string, orderId: string) {
   const row = db
-    .select({ order: orders, tableName: tables.name })
+    .select({ order: orders, tableName: tables.name, locationName: locations.name })
     .from(orders)
     .innerJoin(tables, eq(tables.id, orders.tableId))
+    .innerJoin(locations, eq(locations.id, orders.locationId))
     .where(and(eq(orders.id, orderId), eq(orders.tenantId, tenantId)))
     .get();
 
@@ -106,7 +109,7 @@ function loadPayments(db: AppDatabase, tenantId: string, orderId: string): Payme
 }
 
 export function getBill(db: AppDatabase, tenantId: string, orderId: string): BillSummary {
-  const { order, tableName } = requireOrder(db, tenantId, orderId);
+  const { order, tableName, locationName } = requireOrder(db, tenantId, orderId);
   const lines = loadBillLines(db, tenantId, orderId);
   const paymentList = loadPayments(db, tenantId, orderId);
 
@@ -116,6 +119,7 @@ export function getBill(db: AppDatabase, tenantId: string, orderId: string): Bil
 
   return {
     orderId: order.id,
+    locationName,
     tableName,
     guestCount: order.guestCount,
     openedAt: order.openedAt,
@@ -367,6 +371,81 @@ export function listCashSessions(
     .all();
 
   return rows.map((row) => buildCashSummary(db, tenantId, row));
+}
+
+/** Ventas de un turno agrupadas por mesa/pedido, con hora y medios de pago. */
+export function listCashSessionSales(
+  db: AppDatabase,
+  tenantId: string,
+  locationId: string,
+  sessionId: string,
+): CashSessionSale[] {
+  const session = db
+    .select()
+    .from(cashSessions)
+    .where(
+      and(
+        eq(cashSessions.id, sessionId),
+        eq(cashSessions.tenantId, tenantId),
+        eq(cashSessions.locationId, locationId),
+      ),
+    )
+    .get();
+  if (!session) {
+    throw new HttpError(404, 'CASH_SESSION_NOT_FOUND', 'El turno de caja no existe');
+  }
+
+  const rows = db
+    .select({
+      payment: payments,
+      tableName: tables.name,
+      orderStatus: orders.status,
+      guestCount: orders.guestCount,
+      openedAt: orders.openedAt,
+      createdByName: users.name,
+    })
+    .from(payments)
+    .innerJoin(orders, eq(orders.id, payments.orderId))
+    .innerJoin(tables, eq(tables.id, orders.tableId))
+    .leftJoin(users, eq(users.id, payments.createdBy))
+    .where(and(eq(payments.tenantId, tenantId), eq(payments.cashSessionId, sessionId)))
+    .orderBy(asc(payments.paidAt))
+    .all();
+
+  const byOrder = new Map<string, CashSessionSale>();
+  for (const row of rows) {
+    const payment = row.payment;
+    const sale = byOrder.get(payment.orderId) ?? {
+      orderId: payment.orderId,
+      tableName: row.tableName,
+      orderStatus: row.orderStatus,
+      guestCount: row.guestCount,
+      openedAt: row.openedAt,
+      paidAt: payment.paidAt,
+      paidCents: 0,
+      tipCents: 0,
+      methods: [],
+      payments: [],
+    };
+
+    sale.paidCents += payment.amountCents;
+    sale.tipCents += payment.tipCents;
+    sale.paidAt = payment.paidAt;
+    if (!sale.methods.includes(payment.method)) sale.methods.push(payment.method);
+    sale.payments.push({
+      id: payment.id,
+      orderId: payment.orderId,
+      method: payment.method,
+      amountCents: payment.amountCents,
+      tipCents: payment.tipCents,
+      reference: payment.reference,
+      paidAt: payment.paidAt,
+      createdByName: row.createdByName ?? null,
+    });
+    byOrder.set(payment.orderId, sale);
+  }
+
+  return [...byOrder.values()].sort((a, b) => b.paidAt.localeCompare(a.paidAt));
 }
 
 export function openCashSession(

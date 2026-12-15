@@ -173,17 +173,20 @@ export function OrderPage() {
     }
   }
 
-  async function sendToKitchen() {
+  async function confirmOrder() {
     if (!order) return;
     setSending(true);
     try {
-      const updated = await api.orders.send(order.id);
+      const updated = await api.orders.confirm(order.id);
       setOrder(updated);
-      setNotice({ kind: 'success', text: 'Comanda enviada a cocina y barra.' });
+      setNotice({
+        kind: 'success',
+        text: isLite ? 'Pedido confirmado en la mesa.' : 'Comanda enviada a cocina y barra.',
+      });
     } catch (error) {
       setNotice({
         kind: 'error',
-        text: error instanceof ApiError ? error.message : 'No pudimos enviar la comanda.',
+        text: error instanceof ApiError ? error.message : 'No pudimos confirmar el pedido.',
       });
     } finally {
       setSending(false);
@@ -427,6 +430,7 @@ export function OrderPage() {
             pendingItems={pendingItems}
             tickets={isLite ? [] : order.tickets}
             lite={isLite}
+            liteItems={isLite ? order.items : undefined}
             canEdit={canWrite}
             busyItemId={busyItemId}
             onQuantityChange={(item, quantity) => void updateItem(item, { quantity })}
@@ -449,20 +453,18 @@ export function OrderPage() {
                 >
                   + Agregar producto
                 </button>
-                {!isLite && (
-                  <button
-                    type="button"
-                    className="button-primary"
-                    onClick={() => void sendToKitchen()}
-                    disabled={sending || pendingQuantity === 0}
-                  >
-                    {sending
-                      ? 'Enviando…'
-                      : pendingQuantity === 0
-                        ? 'No hay ítems nuevos'
-                        : `Enviar comanda (${pendingQuantity})`}
-                  </button>
-                )}
+                <button
+                  type="button"
+                  className="button-primary"
+                  onClick={() => void confirmOrder()}
+                  disabled={sending || pendingQuantity === 0}
+                >
+                  {sending
+                    ? 'Confirmando…'
+                    : pendingQuantity === 0
+                      ? 'Sin ítems nuevos'
+                      : `Confirmar pedido (${pendingQuantity})`}
+                </button>
               </div>
             )}
           </div>

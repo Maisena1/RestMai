@@ -1,10 +1,20 @@
 import { useCallback, useEffect, useState } from 'react';
-import { canManageCash, formatCents, pesosToCents, type CashSessionSummary } from '@restmai/shared';
+import {
+  canManageCash,
+  formatCents,
+  PAYMENT_METHOD_LABELS,
+  pesosToCents,
+  type BillSummary,
+  type CashSessionSale,
+  type CashSessionSummary,
+} from '@restmai/shared';
 import { ApiError, api } from '../../lib/api';
 import { useAuth } from '../../auth/useAuth';
 import { formatTime } from '../../lib/format';
 import { subscribeRealtime } from '../../lib/realtime';
 import { AlertIcon, CheckIcon, RefreshIcon } from '../../components/icons';
+import { Modal } from '../../components/Modal';
+import { Receipt } from '../../components/Receipt';
 
 function parsePesos(value: string): number | null {
   if (!value.trim()) return null;
@@ -61,6 +71,12 @@ export function CashPage() {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<{ kind: 'success' | 'error'; text: string } | null>(null);
   const [closedResult, setClosedResult] = useState<CashSessionSummary | null>(null);
+  const [salesSessionId, setSalesSessionId] = useState<string | null>(null);
+  const [sales, setSales] = useState<CashSessionSale[] | null>(null);
+  const [expandedSale, setExpandedSale] = useState<string | null>(null);
+  const [bills, setBills] = useState<Record<string, BillSummary>>({});
+  const [loadingBill, setLoadingBill] = useState<string | null>(null);
+  const [receiptBill, setReceiptBill] = useState<BillSummary | null>(null);
 
   const load = useCallback(async (showSpinner: boolean) => {
     if (showSpinner) setStatus('loading');
@@ -113,6 +129,7 @@ export function CashPage() {
       setCurrent(session);
       setOpening('');
       setClosedResult(null);
+      setSalesSessionId(session.id);
       setNotice({ kind: 'success', text: 'Caja abierta.' });
       await load(false);
     } catch (error) {
@@ -147,6 +164,67 @@ export function CashPage() {
       });
     } finally {
       setBusy(false);
+    }
+  }
+
+  // El turno abierto (o el último cerrado) es el que se muestra por defecto.
+  useEffect(() => {
+    if (current && !salesSessionId) setSalesSessionId(current.id);
+  }, [current, salesSessionId]);
+
+  useEffect(() => {
+    if (!salesSessionId) {
+      setSales(null);
+      return;
+    }
+    let active = true;
+    setSales(null);
+    setExpandedSale(null);
+    api.cash
+      .sessionSales(salesSessionId)
+      .then((list) => {
+        if (active) setSales(list);
+      })
+      .catch(() => {
+        if (active) setSales([]);
+      });
+    return () => {
+      active = false;
+    };
+  }, [salesSessionId]);
+
+  async function toggleSale(sale: CashSessionSale) {
+    if (expandedSale === sale.orderId) {
+      setExpandedSale(null);
+      return;
+    }
+    setExpandedSale(sale.orderId);
+    if (!bills[sale.orderId]) {
+      setLoadingBill(sale.orderId);
+      try {
+        const billData = await api.orders.bill(sale.orderId);
+        setBills((prev) => ({ ...prev, [sale.orderId]: billData }));
+      } catch (error) {
+        setNotice({
+          kind: 'error',
+          text: error instanceof ApiError ? error.message : 'No pudimos cargar la cuenta.',
+        });
+      } finally {
+        setLoadingBill(null);
+      }
+    }
+  }
+
+  async function reprint(sale: CashSessionSale) {
+    try {
+      const billData = bills[sale.orderId] ?? (await api.orders.bill(sale.orderId));
+      setBills((prev) => ({ ...prev, [sale.orderId]: billData }));
+      setReceiptBill(billData);
+    } catch (error) {
+      setNotice({
+        kind: 'error',
+        text: error instanceof ApiError ? error.message : 'No pudimos cargar el comprobante.',
+      });
     }
   }
 
@@ -210,6 +288,98 @@ export function CashPage() {
           {current ? (
             <>
               <SessionSummary session={current} />
+
+              <section className="panel cash-sales">
+                <div className="section-head">
+                  <h2>Ventas del turno</h2>
+                  <span className="section-count">{sales?.length ?? 0}</span>
+                </div>
+                {sales === null ? (
+                  <div className="admin-loading">
+                    <span className="spinner" />
+                  </div>
+                ) : sales.length === 0 ? (
+                  <p className="muted">Todavía no hay ventas en este turno.</p>
+                ) : (
+                  <ul className="cash-sale-list">
+                    {sales.map((sale) => (
+                      <li
+                        key={sale.orderId}
+                        className={expandedSale === sale.orderId ? 'is-open' : ''}
+                      >
+                        <button
+                          type="button"
+                          className="cash-sale-row"
+                          onClick={() => void toggleSale(sale)}
+                          aria-expanded={expandedSale === sale.orderId}
+                        >
+                          <span className="cash-sale-table">{sale.tableName}</span>
+                          <span className="cash-sale-time">{formatTime(sale.paidAt)}</span>
+                          <span className="cash-sale-methods">
+                            {sale.methods
+                              .map((method) => PAYMENT_METHOD_LABELS[method])
+                              .join(' + ')}
+                          </span>
+                          {sale.tipCents > 0 && (
+                            <span className="cash-sale-tip">
+                              + {formatCents(sale.tipCents)} propina
+                            </span>
+                          )}
+                          <strong>{formatCents(sale.paidCents)}</strong>
+                          <span className="cash-sale-chevron" aria-hidden="true">
+                            {expandedSale === sale.orderId ? '−' : '+'}
+                          </span>
+                        </button>
+
+                        {expandedSale === sale.orderId && (
+                          <div className="cash-sale-detail">
+                            {loadingBill === sale.orderId ? (
+                              <div className="admin-loading">
+                                <span className="spinner" />
+                              </div>
+                            ) : bills[sale.orderId] ? (
+                              <ul className="cash-sale-items">
+                                {bills[sale.orderId]!.lines.map((line) => (
+                                  <li key={line.id}>
+                                    <span>
+                                      {line.quantity}× {line.productName}
+                                    </span>
+                                    <span>{formatCents(line.totalCents)}</span>
+                                  </li>
+                                ))}
+                              </ul>
+                            ) : null}
+
+                            <ul className="cash-sale-payments">
+                              {sale.payments.map((payment) => (
+                                <li key={payment.id}>
+                                  <span className="bill-method">
+                                    {PAYMENT_METHOD_LABELS[payment.method]}
+                                  </span>
+                                  <span>{formatTime(payment.paidAt)}</span>
+                                  {payment.createdByName && <span>{payment.createdByName}</span>}
+                                  {payment.reference && (
+                                    <span className="bill-ref">{payment.reference}</span>
+                                  )}
+                                  <strong>{formatCents(payment.amountCents)}</strong>
+                                </li>
+                              ))}
+                            </ul>
+
+                            <button
+                              type="button"
+                              className="button-small"
+                              onClick={() => void reprint(sale)}
+                            >
+                              Reimprimir comprobante
+                            </button>
+                          </div>
+                        )}
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </section>
 
               {Object.entries({
                 Efectivo: current.cashSalesCents,
@@ -361,6 +531,7 @@ export function CashPage() {
                       <th>Esperado</th>
                       <th>Contado</th>
                       <th>Diferencia</th>
+                      <th aria-label="Acciones" />
                     </tr>
                   </thead>
                   <tbody>
@@ -391,6 +562,15 @@ export function CashPage() {
                             ? '—'
                             : formatCents(session.differenceCents)}
                         </td>
+                        <td>
+                          <button
+                            type="button"
+                            className="button-small"
+                            onClick={() => setSalesSessionId(session.id)}
+                          >
+                            Ver ventas
+                          </button>
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -399,6 +579,21 @@ export function CashPage() {
             )}
           </section>
         </>
+      )}
+
+      {receiptBill && (
+        <Modal
+          title="Comprobante no fiscal"
+          subtitle={`${receiptBill.locationName} · ${receiptBill.tableName}`}
+          onClose={() => setReceiptBill(null)}
+        >
+          <Receipt bill={receiptBill} />
+          <div className="bill-receipt-actions">
+            <button type="button" className="button-primary" onClick={() => window.print()}>
+              Imprimir / PDF
+            </button>
+          </div>
+        </Modal>
       )}
     </div>
   );
