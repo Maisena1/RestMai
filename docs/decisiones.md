@@ -531,3 +531,14 @@ del local.
 - En la instalación del local no se usa Vite: la API sirve la web compilada en el puerto 3001.
 - Si el celular no conecta: misma Wi-Fi, firewall con Node permitido (el perfil de la red puede ser
   Público) y router sin aislación de clientes.
+
+## D-065 - Login en el celular y cola offline
+
+- Las llamadas de `/auth` nunca se encolan en la outbox: el PIN de login no se guarda en
+  IndexedDB. Al iniciar la app se descartan operaciones de auth que hayan quedado de versiones
+  anteriores.
+- La pantalla de login muestra el error real: PIN incorrecto (401), demasiados intentos (429),
+  timeout o sin conexión, en vez de un mensaje genérico.
+- Indicador de conexión con el servidor en el login (`GET /health`) y botón para reintentar.
+- El timeout de las llamadas usa un `AbortController` propio en lugar de `AbortSignal.timeout`,
+  que no existe en navegadores móviles viejos.

@@ -90,14 +90,51 @@ interface RequestOptions {
   auth?: boolean;
   /** Texto corto para mostrar en la cola offline. */
   label?: string;
+  /**
+   * Si la red falla, guardar la escritura en la cola offline.
+   * Las llamadas de autenticación lo apagan: el PIN nunca se guarda en IndexedDB.
+   */
+  queueOffline?: boolean;
+}
+
+const REQUEST_TIMEOUT_MS = 12_000;
+
+/** Fetch con timeout propio (AbortSignal.timeout no está en navegadores viejos). */
+async function fetchWithTimeout(
+  url: string,
+  init: RequestInit,
+  timeoutMs = REQUEST_TIMEOUT_MS,
+): Promise<Response> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } catch (error) {
+    if (controller.signal.aborted) {
+      throw new ApiError(0, 'TIMEOUT', 'La API tardó demasiado en responder');
+    }
+    throw error;
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+/** Chequeo liviano de que el servidor responde (para la pantalla de login). */
+export async function checkApiHealth(): Promise<boolean> {
+  try {
+    const response = await fetchWithTimeout(`${API_BASE}/health`, {}, 4000);
+    return response.ok;
+  } catch {
+    return false;
+  }
 }
 
 async function request<T>(path: string, options: RequestOptions = {}): Promise<T> {
-  const { method = 'GET', body, auth = true, label } = options;
+  const { method = 'GET', body, auth = true, label, queueOffline = true } = options;
   const isMutation = method !== 'GET';
-  // La clave de idempotencia viaja siempre en escrituras: si se corta la red
-  // después de que el servidor procesó, el reintento recibe la misma respuesta.
-  const operationId = isMutation ? createId() : null;
+  // La clave de idempotencia viaja en escrituras: si se corta la red después
+  // de que el servidor procesó, el reintento recibe la misma respuesta.
+  const operationId = isMutation && queueOffline ? createId() : null;
 
   const headers: Record<string, string> = { accept: 'application/json' };
   if (body !== undefined) headers['content-type'] = 'application/json';
@@ -106,14 +143,13 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
 
   let response: Response;
   try {
-    response = await fetch(`${API_BASE}/api${path}`, {
+    response = await fetchWithTimeout(`${API_BASE}/api${path}`, {
       method,
       headers,
       body: body === undefined ? undefined : JSON.stringify(body),
-      signal: AbortSignal.timeout(12_000),
     });
   } catch (error) {
-    if (isMutation && operationId) {
+    if (isMutation && operationId && queueOffline) {
       try {
         await enqueueOperation({
           operationId,
@@ -132,6 +168,8 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
       );
     }
 
+    if (error instanceof ApiError) throw error;
+
     try {
       const cached = await readSnapshot<T>(path);
       if (cached !== null) return cached;
@@ -139,9 +177,6 @@ async function request<T>(path: string, options: RequestOptions = {}): Promise<T
       // Sin cache disponible se sigue con el error de red.
     }
 
-    if (error instanceof DOMException && error.name === 'TimeoutError') {
-      throw new ApiError(0, 'TIMEOUT', 'La API tardó demasiado en responder');
-    }
     throw new ApiError(0, 'NETWORK_ERROR', 'No se pudo conectar con el servidor');
   }
 
@@ -190,6 +225,8 @@ export const api = {
         method: 'POST',
         auth: false,
         body: { userId, pin },
+        queueOffline: false,
+        label: 'Ingresar',
       }),
     me: () => request<AuthUser>('/auth/me'),
   },

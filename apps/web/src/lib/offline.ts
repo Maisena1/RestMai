@@ -130,6 +130,21 @@ export async function clearOutbox(): Promise<void> {
   await refreshOutboxStatus();
 }
 
+/**
+ * Descarta operaciones de autenticación que hayan quedado encoladas por
+ * versiones anteriores. El PIN de login nunca debe vivir en IndexedDB.
+ */
+export async function dropAuthOperations(): Promise<number> {
+  const stale = await database.outbox
+    .filter((operation) => operation.path.startsWith('/auth'))
+    .toArray();
+  if (stale.length > 0) {
+    await database.outbox.bulkDelete(stale.map((operation) => operation.operationId));
+    await refreshOutboxStatus();
+  }
+  return stale.length;
+}
+
 /* ------------------------------------------------------------------ */
 /* Snapshots de lectura                                               */
 /* ------------------------------------------------------------------ */
@@ -286,6 +301,10 @@ export function startOfflineSync(): () => void {
   const interval = window.setInterval(() => {
     if (isOnline() && getOutboxStatus().pending > 0) void flushOutbox();
   }, 30_000);
+
+  void dropAuthOperations().catch(() => {
+    // Sin IndexedDB no hay nada que limpiar.
+  });
 
   void refreshOutboxStatus().then(() => {
     if (isOnline() && getOutboxStatus().pending > 0) void flushOutbox();

@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { ROLE_LABELS, type StaffMember } from '@restmai/shared';
-import { ApiError, api } from '../lib/api';
+import { ApiError, api, checkApiHealth } from '../lib/api';
 import { useAuth } from '../auth/useAuth';
 import { Brand } from '../components/Brand';
 import { initials } from '../lib/format';
@@ -14,6 +14,19 @@ import {
 } from '../components/icons';
 
 const PIN_LENGTH = 4;
+
+/** Mensaje concreto según lo que falló, para no culpar siempre a la conexión. */
+function loginErrorMessage(error: unknown): string {
+  if (!(error instanceof ApiError)) return 'No pudimos ingresar. Probá de nuevo.';
+  if (error.status === 401) return 'PIN incorrecto. Probá de nuevo.';
+  if (error.status === 429)
+    return 'Demasiados intentos seguidos. Esperá un minuto y probá de nuevo.';
+  if (error.code === 'TIMEOUT')
+    return 'El servidor tardó demasiado en responder. Revisá que la compu esté encendida.';
+  if (error.code === 'NETWORK_ERROR')
+    return 'No llegamos al servidor. Revisá que la compu esté encendida y en la misma red Wi-Fi.';
+  return error.message;
+}
 
 /** Pantalla inicial según el rol: cocina, caja, programador o el salón. */
 function homeFor(role: StaffMember['role']): string {
@@ -34,6 +47,16 @@ export function LoginPage() {
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [shake, setShake] = useState(false);
+  const [apiStatus, setApiStatus] = useState<'checking' | 'ok' | 'down'>('checking');
+
+  const checkConnection = useCallback(async () => {
+    setApiStatus('checking');
+    setApiStatus((await checkApiHealth()) ? 'ok' : 'down');
+  }, []);
+
+  useEffect(() => {
+    void checkConnection();
+  }, [checkConnection]);
 
   const loadStaff = useCallback(async () => {
     setStaffState('loading');
@@ -63,11 +86,7 @@ export function LoginPage() {
         const from = (location.state as { from?: string } | null)?.from ?? fallback;
         navigate(from, { replace: true });
       } catch (err) {
-        setError(
-          err instanceof ApiError && err.status === 401
-            ? 'PIN incorrecto. Probá de nuevo.'
-            : 'No pudimos ingresar. Revisá la conexión e intentá otra vez.',
-        );
+        setError(loginErrorMessage(err));
         setPin('');
         setShake(true);
         window.setTimeout(() => setShake(false), 450);
@@ -147,6 +166,22 @@ export function LoginPage() {
             <span className="login-badge">
               <LockIcon size={15} /> Acceso con PIN
             </span>
+          </div>
+
+          <div className={`login-connection is-${apiStatus}`} role="status">
+            <span className="status-dot" aria-hidden="true" />
+            <span>
+              {apiStatus === 'checking'
+                ? 'Buscando el servidor…'
+                : apiStatus === 'ok'
+                  ? 'Servidor conectado'
+                  : 'Sin conexión con el servidor'}
+            </span>
+            {apiStatus === 'down' && (
+              <button type="button" className="button-small" onClick={() => void checkConnection()}>
+                <RefreshIcon size={14} /> Reintentar
+              </button>
+            )}
           </div>
 
           {staffState === 'loading' && (

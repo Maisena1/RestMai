@@ -3,6 +3,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
   OfflineDatabase,
   clearOutbox,
+  dropAuthOperations,
   enqueueOperation,
   flushOutbox,
   listOutbox,
@@ -138,5 +139,38 @@ describe('cola offline', () => {
     expect(sent).toHaveLength(1);
     expect(sent[0]!.operationId).toBe(queued[0]!.operationId);
     expect(await listOutbox()).toHaveLength(0);
+  });
+
+  it('nunca encola el login: el PIN no se guarda en IndexedDB', async () => {
+    const original = globalThis.fetch;
+    globalThis.fetch = (async () => {
+      throw new TypeError('fetch failed');
+    }) as typeof fetch;
+
+    try {
+      await expect(
+        api.auth.login('00000000-0000-4000-8000-000000000001', '1234'),
+      ).rejects.toMatchObject({ code: 'NETWORK_ERROR' });
+    } finally {
+      globalThis.fetch = original;
+    }
+
+    expect(await listOutbox()).toHaveLength(0);
+  });
+
+  it('descarta operaciones de auth viejas que hayan quedado en la cola', async () => {
+    await enqueueOperation({
+      operationId: 'vieja-auth',
+      method: 'POST',
+      path: '/auth/login',
+      body: { userId: 'x', pin: '1234' },
+      label: 'Ingresar',
+    });
+    await enqueueOperation(operation('pedido'));
+
+    expect(await dropAuthOperations()).toBe(1);
+    const remaining = await listOutbox();
+    expect(remaining).toHaveLength(1);
+    expect(remaining[0]!.operationId).toBe('pedido');
   });
 });

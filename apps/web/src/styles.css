@@ -5488,3 +5488,39 @@ textarea::placeholder {
     align-self: center;
   }
 }
+
+/* ---------- Estado de conexion en el login ---------- */
+
+.login-connection {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin: 8px 0 12px;
+  font-size: 0.72rem;
+  color: var(--muted);
+}
+
+.login-connection .status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 999px;
+  background: var(--muted);
+}
+
+.login-connection.is-ok .status-dot {
+  background: var(--green);
+}
+
+.login-connection.is-checking .status-dot {
+  background: var(--amber);
+  animation: pulse 1.2s ease-in-out infinite;
+}
+
+.login-connection.is-down {
+  color: var(--red);
+}
+
+.login-connection.is-down .status-dot {
+  background: var(--red);
+}
