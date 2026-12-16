@@ -56,6 +56,10 @@ export const locations = sqliteTable(
     serviceMode: text('service_mode', { enum: ['full', 'lite'] })
       .notNull()
       .default('full'),
+    /** Impresora térmica configurada (nombre de cola de Windows). */
+    printerName: text('printer_name'),
+    /** Imprimir el comprobante no fiscal al saldar la cuenta. */
+    autoPrint: integer('auto_print', { mode: 'boolean' }).notNull().default(false),
     createdAt: createdAt(),
   },
   (table) => [index('locations_tenant_idx').on(table.tenantId)],

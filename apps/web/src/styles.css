@@ -5524,3 +5524,54 @@ textarea::placeholder {
 .login-connection.is-down .status-dot {
   background: var(--red);
 }
+
+/* ---------- Configuracion de impresora ---------- */
+
+.printer-fields {
+  display: flex;
+  align-items: flex-end;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.printer-fields label {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  flex: 1 1 240px;
+  font-size: 0.78rem;
+  color: var(--ink-soft);
+}
+
+.printer-fields select {
+  min-height: 38px;
+}
+
+.printer-check {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 12px;
+  font-size: 0.84rem;
+  color: var(--ink-soft);
+  cursor: pointer;
+}
+
+.printer-check input {
+  width: 18px;
+  height: 18px;
+  min-height: 0;
+  accent-color: var(--accent);
+}
+
+.printer-check input:disabled + span {
+  opacity: 0.55;
+}
+
+.printer-actions {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}

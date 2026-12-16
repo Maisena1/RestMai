@@ -551,3 +551,25 @@ del local.
   café chico el mozo suele ser la única persona en el mostrador.
 - La pantalla del pedido en modo Lite muestra un aviso: no hay comandas, "Confirmar pedido" deja
   los ítems servidos en la mesa.
+
+## D-067 - Impresión de comprobantes no fiscales (Nictom IT02)
+
+- La IT02 es una térmica ESC/POS de 58 mm (32 columnas). Se instala en Windows como cola
+  "Nictom IT02" con el driver genérico "Generic / Text Only" sobre el puerto `USB001`; los bytes
+  ESC/POS se mandan crudos al spooler con tipo RAW.
+- El envío lo hace la propia API en la PC del local (sin servicio aparte ni puerto nuevo), con un
+  helper de PowerShell embebido que llama a `winspool.drv` (`WritePrinter`). Los trabajos se
+  serializan y el archivo temporal se borra al terminar.
+- El comprobante replica el actual: nombre del local, "COMPROBANTE NO FISCAL", mesa, fecha,
+  personas, ítems con modificadores, total, medios de pago, propina, leyenda "Documento no fiscal
+  - No válido como factura" y "¡Gracias por su visita!". Acentos y ñ en PC850 (`ESC t 2`), corte
+    parcial al final.
+- Configuración por local en `locations`: `printer_name` (null = sin impresora) y `auto_print`.
+  Se editan en **Configuración → Impresora** con detección de impresoras instaladas
+  (`GET /api/printers`) y ticket de prueba (`POST /api/printers/test`).
+- Las rutas de impresión y detección son síncronas y no se encolan offline. `POST
+/api/orders/:id/print` exige `payments:write` (también el mozo) y al menos un pago registrado;
+  si la impresora falla responde 502 `PRINT_FAILED` sin afectar el cobro. La web muestra el error
+  con opción de reintentar y el PDF sigue disponible.
+- No se guarda historial de impresiones (`print_jobs`): el comprobante se rearma desde la cuenta
+  y se reimprime desde Caja cuando haga falta.

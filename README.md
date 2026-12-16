@@ -176,64 +176,67 @@ Los grupos de modificadores son reutilizables: se vinculan a varios productos co
 
 Formato de error uniforme: `{"error": {"code": "CODIGO", "message": "Texto para el usuario"}}`.
 
-| Método | Ruta                             | Acceso           | Descripción                                           |
-| ------ | -------------------------------- | ---------------- | ----------------------------------------------------- |
-| GET    | `/`                              | público          | Identifica el servicio.                               |
-| GET    | `/health`                        | público          | Estado de la API/SQLite y conteo de datos demo.       |
-| GET    | `/api/auth/staff`                | público          | Personal activo para elegir en el login.              |
-| POST   | `/api/auth/login`                | público          | Login con `userId` + PIN de 4 dígitos. Devuelve JWT.  |
-| GET    | `/api/auth/me`                   | autenticado      | Usuario de la sesión.                                 |
-| GET    | `/api/menu`                      | `menu:read`      | Menú agrupado por categoría con modificadores.        |
-| GET    | `/api/categories`                | `catalog:read`   | Categorías (incluye inactivas).                       |
-| POST   | `/api/categories`                | `catalog:write`  | Crea una categoría.                                   |
-| PATCH  | `/api/categories/:id`            | `catalog:write`  | Edita una categoría.                                  |
-| DELETE | `/api/categories/:id`            | `catalog:write`  | Borra una categoría vacía.                            |
-| GET    | `/api/products`                  | `catalog:read`   | Productos con sus grupos de modificadores.            |
-| POST   | `/api/products`                  | `catalog:write`  | Crea un producto.                                     |
-| PATCH  | `/api/products/:id`              | `catalog:write`  | Edita un producto.                                    |
-| DELETE | `/api/products/:id`              | `catalog:write`  | Borra un producto.                                    |
-| GET    | `/api/modifier-groups`           | `catalog:read`   | Grupos con sus opciones.                              |
-| POST   | `/api/modifier-groups`           | `catalog:write`  | Crea un grupo con opciones.                           |
-| PATCH  | `/api/modifier-groups/:id`       | `catalog:write`  | Edita un grupo y reemplaza sus opciones.              |
-| DELETE | `/api/modifier-groups/:id`       | `catalog:write`  | Borra un grupo.                                       |
-| GET    | `/api/tables`                    | `orders:read`    | Salón: áreas y mesas con el pedido abierto.           |
-| GET    | `/api/orders/:id`                | `orders:read`    | Pedido con ítems, comandas y totales.                 |
-| POST   | `/api/orders`                    | `orders:write`   | Abre una mesa (un pedido por mesa).                   |
-| POST   | `/api/orders/:id/items`          | `orders:write`   | Agrega un ítem con modificadores y nota.              |
-| PATCH  | `/api/orders/:id/items/:itemId`  | `orders:write`   | Edita cantidad o nota de un ítem pendiente.           |
-| DELETE | `/api/orders/:id/items/:itemId`  | `orders:write`   | Quita un ítem pendiente.                              |
-| POST   | `/api/orders/:id/send`           | `orders:write`   | Envía los pendientes: una comanda por estación.       |
-| POST   | `/api/orders/:id/move`           | `orders:write`   | Mueve el pedido a otra mesa libre.                    |
-| POST   | `/api/orders/:id/merge`          | `orders:write`   | Une otro pedido a este y libera la mesa origen.       |
-| POST   | `/api/orders/:id/cancel`         | `orders:write`   | Cancela el pedido y libera la mesa.                   |
-| GET    | `/api/orders/frequent-products`  | `orders:read`    | Productos más pedidos para el comandero.              |
-| POST   | `/api/orders/:id/request-bill`   | `orders:write`   | Marca la mesa como "pidió la cuenta".                 |
-| GET    | `/api/orders/:id/bill`           | `payments:read`  | Cuenta de la mesa: ítems, pagos, propina y saldo.     |
-| POST   | `/api/orders/:id/payments`       | `payments:write` | Registra un pago (efectivo, tarjeta, transferencia…). |
-| DELETE | `/api/orders/:id/payments/:pid`  | `payments:write` | Deshace un pago y reabre la mesa si hacía falta.      |
-| GET    | `/api/cash/current`              | `cash:read`      | Sesión de caja abierta del local (o `null`).          |
-| GET    | `/api/cash/sessions`             | `cash:read`      | Últimos turnos de caja con arqueos.                   |
-| POST   | `/api/cash/open`                 | `cash:write`     | Abre la caja con el fondo inicial.                    |
-| POST   | `/api/cash/close`                | `cash:write`     | Cierra la caja con arqueo y diferencia.               |
-| GET    | `/api/ingredients`               | `stock:read`     | Insumos con stock, mínimo y reposición sugerida.      |
-| POST   | `/api/ingredients`               | `stock:write`    | Crea un insumo.                                       |
-| PATCH  | `/api/ingredients/:id`           | `stock:write`    | Edita un insumo o lo desactiva.                       |
-| DELETE | `/api/ingredients/:id`           | `stock:write`    | Borra un insumo sin recetas ni movimientos.           |
-| GET    | `/api/ingredients/:id/movements` | `stock:read`     | Historial de stock del insumo.                        |
-| POST   | `/api/ingredients/:id/movements` | `stock:write`    | Compra, ajuste, conteo físico o merma.                |
-| GET    | `/api/products/:id/recipe`       | `stock:read`     | Receta de un producto.                                |
-| PUT    | `/api/products/:id/recipe`       | `stock:write`    | Reemplaza la receta de un producto.                   |
-| GET    | `/api/kitchen/board`             | `kitchen:read`   | Comandas de cocina o barra con ítems y demoras.       |
-| POST   | `/api/tickets/:id/start`         | `kitchen:write`  | Toma la comanda: ítems nuevos a "en preparación".     |
-| POST   | `/api/tickets/:id/ready`         | `kitchen:write`  | Marca la comanda lista y avisa al mozo.               |
-| GET    | `/api/settings`                  | autenticado      | Ajustes del local (objetivo de preparación).          |
-| PATCH  | `/api/settings`                  | `catalog:write`  | Edita el objetivo de preparación en minutos.          |
-| GET    | `/api/dashboard`                 | `dashboard:read` | Ventas del día, series, ranking y alertas del local.  |
-| GET    | `/api/users`                     | `users:read`     | Usuarios del tenant (solo programador).               |
-| PATCH  | `/api/users/:id/pin`             | `users:write`    | Resetea el PIN de un usuario.                         |
-| POST   | `/api/orders/:id/confirm`        | `orders:write`   | Confirma el pedido: comandas o servido según modo.    |
-| GET    | `/api/cash/sessions/:id/sales`   | `cash:read`      | Ventas del turno por mesa, con pagos y horas.         |
-| WS     | `/ws?token=<JWT>`                | autenticado      | Eventos en vivo del local (mesas, pedidos, cocina).   |
+| Método | Ruta                             | Acceso           | Descripción                                            |
+| ------ | -------------------------------- | ---------------- | ------------------------------------------------------ |
+| GET    | `/`                              | público          | Identifica el servicio.                                |
+| GET    | `/health`                        | público          | Estado de la API/SQLite y conteo de datos demo.        |
+| GET    | `/api/auth/staff`                | público          | Personal activo para elegir en el login.               |
+| POST   | `/api/auth/login`                | público          | Login con `userId` + PIN de 4 dígitos. Devuelve JWT.   |
+| GET    | `/api/auth/me`                   | autenticado      | Usuario de la sesión.                                  |
+| GET    | `/api/menu`                      | `menu:read`      | Menú agrupado por categoría con modificadores.         |
+| GET    | `/api/categories`                | `catalog:read`   | Categorías (incluye inactivas).                        |
+| POST   | `/api/categories`                | `catalog:write`  | Crea una categoría.                                    |
+| PATCH  | `/api/categories/:id`            | `catalog:write`  | Edita una categoría.                                   |
+| DELETE | `/api/categories/:id`            | `catalog:write`  | Borra una categoría vacía.                             |
+| GET    | `/api/products`                  | `catalog:read`   | Productos con sus grupos de modificadores.             |
+| POST   | `/api/products`                  | `catalog:write`  | Crea un producto.                                      |
+| PATCH  | `/api/products/:id`              | `catalog:write`  | Edita un producto.                                     |
+| DELETE | `/api/products/:id`              | `catalog:write`  | Borra un producto.                                     |
+| GET    | `/api/modifier-groups`           | `catalog:read`   | Grupos con sus opciones.                               |
+| POST   | `/api/modifier-groups`           | `catalog:write`  | Crea un grupo con opciones.                            |
+| PATCH  | `/api/modifier-groups/:id`       | `catalog:write`  | Edita un grupo y reemplaza sus opciones.               |
+| DELETE | `/api/modifier-groups/:id`       | `catalog:write`  | Borra un grupo.                                        |
+| GET    | `/api/tables`                    | `orders:read`    | Salón: áreas y mesas con el pedido abierto.            |
+| GET    | `/api/orders/:id`                | `orders:read`    | Pedido con ítems, comandas y totales.                  |
+| POST   | `/api/orders`                    | `orders:write`   | Abre una mesa (un pedido por mesa).                    |
+| POST   | `/api/orders/:id/items`          | `orders:write`   | Agrega un ítem con modificadores y nota.               |
+| PATCH  | `/api/orders/:id/items/:itemId`  | `orders:write`   | Edita cantidad o nota de un ítem pendiente.            |
+| DELETE | `/api/orders/:id/items/:itemId`  | `orders:write`   | Quita un ítem pendiente.                               |
+| POST   | `/api/orders/:id/send`           | `orders:write`   | Envía los pendientes: una comanda por estación.        |
+| POST   | `/api/orders/:id/move`           | `orders:write`   | Mueve el pedido a otra mesa libre.                     |
+| POST   | `/api/orders/:id/merge`          | `orders:write`   | Une otro pedido a este y libera la mesa origen.        |
+| POST   | `/api/orders/:id/cancel`         | `orders:write`   | Cancela el pedido y libera la mesa.                    |
+| GET    | `/api/orders/frequent-products`  | `orders:read`    | Productos más pedidos para el comandero.               |
+| POST   | `/api/orders/:id/request-bill`   | `orders:write`   | Marca la mesa como "pidió la cuenta".                  |
+| GET    | `/api/orders/:id/bill`           | `payments:read`  | Cuenta de la mesa: ítems, pagos, propina y saldo.      |
+| POST   | `/api/orders/:id/payments`       | `payments:write` | Registra un pago (efectivo, tarjeta, transferencia…).  |
+| DELETE | `/api/orders/:id/payments/:pid`  | `payments:write` | Deshace un pago y reabre la mesa si hacía falta.       |
+| GET    | `/api/cash/current`              | `cash:read`      | Sesión de caja abierta del local (o `null`).           |
+| GET    | `/api/cash/sessions`             | `cash:read`      | Últimos turnos de caja con arqueos.                    |
+| POST   | `/api/cash/open`                 | `cash:write`     | Abre la caja con el fondo inicial.                     |
+| POST   | `/api/cash/close`                | `cash:write`     | Cierra la caja con arqueo y diferencia.                |
+| GET    | `/api/ingredients`               | `stock:read`     | Insumos con stock, mínimo y reposición sugerida.       |
+| POST   | `/api/ingredients`               | `stock:write`    | Crea un insumo.                                        |
+| PATCH  | `/api/ingredients/:id`           | `stock:write`    | Edita un insumo o lo desactiva.                        |
+| DELETE | `/api/ingredients/:id`           | `stock:write`    | Borra un insumo sin recetas ni movimientos.            |
+| GET    | `/api/ingredients/:id/movements` | `stock:read`     | Historial de stock del insumo.                         |
+| POST   | `/api/ingredients/:id/movements` | `stock:write`    | Compra, ajuste, conteo físico o merma.                 |
+| GET    | `/api/products/:id/recipe`       | `stock:read`     | Receta de un producto.                                 |
+| PUT    | `/api/products/:id/recipe`       | `stock:write`    | Reemplaza la receta de un producto.                    |
+| GET    | `/api/kitchen/board`             | `kitchen:read`   | Comandas de cocina o barra con ítems y demoras.        |
+| POST   | `/api/tickets/:id/start`         | `kitchen:write`  | Toma la comanda: ítems nuevos a "en preparación".      |
+| POST   | `/api/tickets/:id/ready`         | `kitchen:write`  | Marca la comanda lista y avisa al mozo.                |
+| GET    | `/api/settings`                  | autenticado      | Ajustes del local (modo, objetivo, nombre, impresora). |
+| PATCH  | `/api/settings`                  | `catalog:write`  | Edita modo, objetivo, nombre, impresora e impresión.   |
+| GET    | `/api/dashboard`                 | `dashboard:read` | Ventas del día, series, ranking y alertas del local.   |
+| GET    | `/api/users`                     | `users:read`     | Usuarios del tenant (solo programador).                |
+| PATCH  | `/api/users/:id/pin`             | `users:write`    | Resetea el PIN de un usuario.                          |
+| POST   | `/api/orders/:id/confirm`        | `orders:write`   | Confirma el pedido: comandas o servido según modo.     |
+| GET    | `/api/cash/sessions/:id/sales`   | `cash:read`      | Ventas del turno por mesa, con pagos y horas.          |
+| GET    | `/api/printers`                  | `catalog:write`  | Impresoras instaladas en la PC de la API.              |
+| POST   | `/api/printers/test`             | `catalog:write`  | Imprime un ticket de prueba en la impresora elegida.   |
+| POST   | `/api/orders/:id/print`          | `payments:write` | Imprime el comprobante no fiscal ESC/POS de la mesa.   |
+| WS     | `/ws?token=<JWT>`                | autenticado      | Eventos en vivo del local (mesas, pedidos, cocina).    |
 
 Las rutas privadas esperan `Authorization: Bearer <token>`. El token vence a las 12 horas y la web
 lo guarda en `localStorage` para restaurar la sesión al recargar.
@@ -343,6 +346,25 @@ borra también las copias) y después `npm run setup:first`.
 
 En desarrollo, Vite escucha en la red local (`host: true`), así el celular puede probar
 `http://<IP-de-la-compu>:5173` con `npm run dev:all`.
+
+### Impresora térmica de comprobantes (Nictom IT02, 58 mm)
+
+La impresora va conectada por USB a la compu del local (la misma que corre la API) y se instala
+como cola de Windows. Los comprobantes son **no fiscales** (ESC/POS, 32 columnas, acentos en
+PC850).
+
+1. Conectá la impresora y, en PowerShell como administrador, instalala con el driver genérico
+   (alcanza para mandar ESC/POS crudo):
+   ```powershell
+   Add-PrinterDriver -Name "Generic / Text Only"
+   Add-Printer -Name "Nictom IT02" -DriverName "Generic / Text Only" -PortName "USB001"
+   ```
+   El puerto USB de la impresora se ve en `Get-PrinterPort` (suele ser `USB001`).
+2. En la app, **Configuración → Impresora**: elegí "Nictom IT02", activá "Imprimir automáticamente
+   al cobrar la mesa" si se quiere automático y probá con **Imprimir prueba**.
+3. Al saldar una mesa se imprime el comprobante solo (si está activada la automática) o con el
+   botón **Imprimir en impresora**. En Caja, la reimpresión también tiene botón de impresora.
+   Si la impresora falla, el cobro igual queda registrado y se ofrece reintentar o bajar el PDF.
 
 ## Agregar un local nuevo
 

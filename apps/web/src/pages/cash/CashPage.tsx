@@ -11,6 +11,7 @@ import {
 import { ApiError, api } from '../../lib/api';
 import { useAuth } from '../../auth/useAuth';
 import { formatTime } from '../../lib/format';
+import { useLocationSettings } from '../../location/useLocationSettings';
 import { subscribeRealtime } from '../../lib/realtime';
 import { AlertIcon, CheckIcon, RefreshIcon } from '../../components/icons';
 import { Modal } from '../../components/Modal';
@@ -60,6 +61,8 @@ function SessionSummary({ session }: { session: CashSessionSummary }) {
 
 export function CashPage() {
   const { user } = useAuth();
+  const { settings } = useLocationSettings();
+  const printerName = settings?.printerName ?? null;
   const canManage = Boolean(user && canManageCash(user.role));
   const [current, setCurrent] = useState<CashSessionSummary | null>(null);
   const [sessions, setSessions] = useState<CashSessionSummary[]>([]);
@@ -77,6 +80,11 @@ export function CashPage() {
   const [bills, setBills] = useState<Record<string, BillSummary>>({});
   const [loadingBill, setLoadingBill] = useState<string | null>(null);
   const [receiptBill, setReceiptBill] = useState<BillSummary | null>(null);
+  const [printingReceipt, setPrintingReceipt] = useState(false);
+  const [printNotice, setPrintNotice] = useState<{
+    kind: 'success' | 'error';
+    text: string;
+  } | null>(null);
 
   const load = useCallback(async (showSpinner: boolean) => {
     if (showSpinner) setStatus('loading');
@@ -220,11 +228,31 @@ export function CashPage() {
       const billData = bills[sale.orderId] ?? (await api.orders.bill(sale.orderId));
       setBills((prev) => ({ ...prev, [sale.orderId]: billData }));
       setReceiptBill(billData);
+      setPrintNotice(null);
     } catch (error) {
       setNotice({
         kind: 'error',
         text: error instanceof ApiError ? error.message : 'No pudimos cargar el comprobante.',
       });
+    }
+  }
+
+  async function printReceipt(bill: BillSummary) {
+    setPrintingReceipt(true);
+    setPrintNotice(null);
+    try {
+      const result = await api.orders.print(bill.orderId);
+      setPrintNotice({
+        kind: 'success',
+        text: `Comprobante enviado a "${result.printerName}".`,
+      });
+    } catch (error) {
+      setPrintNotice({
+        kind: 'error',
+        text: error instanceof ApiError ? error.message : 'No pudimos imprimir el comprobante.',
+      });
+    } finally {
+      setPrintingReceipt(false);
     }
   }
 
@@ -589,10 +617,29 @@ export function CashPage() {
         >
           <Receipt bill={receiptBill} />
           <div className="bill-receipt-actions">
+            {printerName && (
+              <button
+                type="button"
+                className="button-secondary"
+                onClick={() => void printReceipt(receiptBill)}
+                disabled={printingReceipt}
+              >
+                {printingReceipt ? 'Imprimiendo…' : 'Imprimir en impresora'}
+              </button>
+            )}
             <button type="button" className="button-primary" onClick={() => window.print()}>
               Imprimir / PDF
             </button>
           </div>
+          {printNotice && (
+            <div
+              className={`alert ${printNotice.kind === 'success' ? 'alert-success' : 'alert-error'}`}
+              role="status"
+            >
+              {printNotice.kind === 'success' ? <CheckIcon size={17} /> : <AlertIcon size={17} />}
+              <span>{printNotice.text}</span>
+            </div>
+          )}
         </Modal>
       )}
     </div>

@@ -36,6 +36,10 @@ export interface LocationSettings {
   prepTargetMinutes: number;
   /** Completo (restaurante) o Lite (cafetería chica). */
   serviceMode: ServiceMode;
+  /** Nombre de la impresora instalada en la PC de la API (null = sin impresora). */
+  printerName: string | null;
+  /** Imprimir el comprobante apenas se salda la cuenta. */
+  autoPrint: boolean;
 }
 
 export const updateSettingsSchema = z
@@ -43,12 +47,16 @@ export const updateSettingsSchema = z
     name: z.string().trim().min(2).max(80).optional(),
     prepTargetMinutes: z.number().int().min(1).max(120).optional(),
     serviceMode: serviceModeSchema.optional(),
+    printerName: z.string().trim().min(1).max(120).nullable().optional(),
+    autoPrint: z.boolean().optional(),
   })
   .refine(
     (value) =>
       value.name !== undefined ||
       value.prepTargetMinutes !== undefined ||
-      value.serviceMode !== undefined,
+      value.serviceMode !== undefined ||
+      value.printerName !== undefined ||
+      value.autoPrint !== undefined,
     {
       message: 'Indicá al menos un ajuste',
     },

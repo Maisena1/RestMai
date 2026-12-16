@@ -10,6 +10,7 @@ import {
 } from '@restmai/shared';
 import { ApiError, api } from '../../lib/api';
 import { formatTime } from '../../lib/format';
+import { useLocationSettings } from '../../location/useLocationSettings';
 import { Receipt } from '../../components/Receipt';
 import { AlertIcon, CheckIcon, TrashIcon } from '../../components/icons';
 
@@ -47,6 +48,8 @@ interface BillPanelProps {
 }
 
 export function BillPanel({ order, canCollect, onClose, onChanged, lite = false }: BillPanelProps) {
+  const { settings } = useLocationSettings();
+  const printerName = settings?.printerName ?? null;
   const [bill, setBill] = useState<BillSummary | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [errorMessage, setErrorMessage] = useState('');
@@ -60,6 +63,8 @@ export function BillPanel({ order, canCollect, onClose, onChanged, lite = false 
   const [parts, setParts] = useState(2);
   const [selectedLines, setSelectedLines] = useState<string[]>([]);
   const [showReceipt, setShowReceipt] = useState(false);
+  const [printState, setPrintState] = useState<'idle' | 'printing' | 'ok' | 'error'>('idle');
+  const [printError, setPrintError] = useState('');
   const [cashClosed, setCashClosed] = useState(false);
   const [openingAmount, setOpeningAmount] = useState('');
 
@@ -135,9 +140,25 @@ export function BillPanel({ order, canCollect, onClose, onChanged, lite = false 
     );
   }
 
+  const printReceipt = useCallback(async () => {
+    setPrintState('printing');
+    setPrintError('');
+    try {
+      await api.orders.print(order.id);
+      setPrintState('ok');
+    } catch (error) {
+      setPrintError(
+        error instanceof ApiError ? error.message : 'No pudimos imprimir el comprobante.',
+      );
+      setPrintState('error');
+    }
+  }, [order.id]);
+
   async function registerPayment(value: number) {
     setBusy(true);
     setErrorMessage('');
+    setPrintState('idle');
+    setPrintError('');
     try {
       const result = await api.orders.addPayment(order.id, {
         method,
@@ -158,7 +179,10 @@ export function BillPanel({ order, canCollect, onClose, onChanged, lite = false 
           ? 'Mesa cobrada y cerrada. ¡Listo!'
           : `Pago registrado: ${formatCents(value)}`,
       });
-      if (result.closed) setShowReceipt(true);
+      if (result.closed) {
+        setShowReceipt(true);
+        if (settings?.autoPrint && settings.printerName) void printReceipt();
+      }
       onChanged();
     } catch (error) {
       if (error instanceof ApiError && error.code === 'CASH_SESSION_CLOSED') {
@@ -535,12 +559,46 @@ export function BillPanel({ order, canCollect, onClose, onChanged, lite = false 
             >
               {showReceipt ? 'Ocultar comprobante' : 'Ver comprobante no fiscal'}
             </button>
+            {printerName && bill.paidCents > 0 && (
+              <button
+                type="button"
+                className="button-secondary"
+                onClick={() => void printReceipt()}
+                disabled={printState === 'printing'}
+              >
+                {printState === 'printing'
+                  ? 'Imprimiendo…'
+                  : printState === 'ok'
+                    ? 'Imprimir de nuevo'
+                    : 'Imprimir en impresora'}
+              </button>
+            )}
             {showReceipt && (
               <button type="button" className="button-primary" onClick={() => window.print()}>
                 Imprimir / PDF
               </button>
             )}
           </div>
+
+          {printState === 'printing' && (
+            <p className="bill-hint">Enviando el comprobante a la impresora…</p>
+          )}
+          {printState === 'ok' && (
+            <p className="bill-hint is-change">Comprobante impreso en &quot;{printerName}&quot;.</p>
+          )}
+          {printState === 'error' && (
+            <p className="bill-hint is-error">
+              {printError}{' '}
+              <button
+                type="button"
+                className="link-button"
+                onClick={() => void printReceipt()}
+                disabled={busy}
+              >
+                Reintentar
+              </button>
+            </p>
+          )}
 
           {showReceipt && <Receipt bill={bill} />}
 

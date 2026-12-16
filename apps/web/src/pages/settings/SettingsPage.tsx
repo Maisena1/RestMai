@@ -16,6 +16,7 @@ import { readTheme, setTheme, type Theme } from '../../lib/theme';
 import { Modal } from '../../components/Modal';
 import { AlertIcon, CheckIcon, GearIcon } from '../../components/icons';
 import { ConnectionPanel } from './ConnectionPanel';
+import { PrinterSection } from './PrinterSection';
 import { StaffSection } from './StaffSection';
 
 type Notice = { kind: 'success' | 'error'; text: string };
@@ -341,6 +342,8 @@ export function SettingsPage() {
           </div>
         </section>
       )}
+
+      {canConfigure && <PrinterSection />}
 
       {canConfigure && <ConnectionPanel />}
 

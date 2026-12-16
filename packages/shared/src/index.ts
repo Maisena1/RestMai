@@ -11,5 +11,6 @@ export * from './dashboard';
 export * from './settings';
 export * from './users';
 export * from './system';
+export * from './printing';
 export * from './permissions';
 export * from './ids';

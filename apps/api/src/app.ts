@@ -17,10 +17,12 @@ import { catalogRoutes } from './routes/catalog.routes';
 import { dashboardRoutes } from './routes/dashboard.routes';
 import { kitchenRoutes } from './routes/kitchen.routes';
 import { ordersRoutes } from './routes/orders.routes';
+import { printingRoutes } from './routes/printing.routes';
 import { stockRoutes } from './routes/stock.routes';
 import { staffRoutes } from './routes/staff.routes';
 import { systemRoutes } from './routes/system.routes';
 import { usersRoutes } from './routes/users.routes';
+import { createSystemPrinterDriver, type PrinterDriver } from './printing/driver';
 import { RealtimeHub } from './realtime/hub';
 import { realtimeRoutes } from './realtime/routes';
 
@@ -30,6 +32,8 @@ export interface BuildAppOptions {
   realtime?: RealtimeHub;
   /** Servir la web compilada. En tests se apaga para que la raíz sea la de la API. */
   serveWeb?: boolean;
+  /** Driver de impresora; en tests se reemplaza por uno falso. */
+  printerDriver?: PrinterDriver;
 }
 
 /**
@@ -40,6 +44,7 @@ export function buildApp({
   logger = false,
   realtime = new RealtimeHub(),
   serveWeb = config.serveWeb,
+  printerDriver = createSystemPrinterDriver(),
 }: BuildAppOptions): FastifyInstance {
   const app = Fastify({
     logger: logger
@@ -119,6 +124,7 @@ export function buildApp({
   app.register(authRoutes(connection.db), { prefix: '/api/auth' });
   app.register(catalogRoutes(connection.db), { prefix: '/api' });
   app.register(ordersRoutes(connection.db, realtime), { prefix: '/api' });
+  app.register(printingRoutes(connection.db, printerDriver), { prefix: '/api' });
   app.register(kitchenRoutes(connection.db, realtime), { prefix: '/api' });
   app.register(billingRoutes(connection.db, realtime), { prefix: '/api' });
   app.register(stockRoutes(connection.db), { prefix: '/api' });

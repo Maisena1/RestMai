@@ -24,6 +24,8 @@ import type {
   ModifierGroupUpdate,
   NetworkInfo,
   Order,
+  PrintResult,
+  PrinterInfo,
   Product,
   ProductInput,
   ProductUpdate,
@@ -273,6 +275,12 @@ export const api = {
       }),
     removePayment: (orderId: string, paymentId: string) =>
       request<BillSummary>(`/orders/${orderId}/payments/${paymentId}`, { method: 'DELETE' }),
+    print: (orderId: string) =>
+      request<PrintResult>(`/orders/${orderId}/print`, {
+        method: 'POST',
+        queueOffline: false,
+        label: 'Imprimir comprobante',
+      }),
     frequentProducts: (limit = 8) =>
       request<FrequentProduct[]>(`/orders/frequent-products?limit=${limit}`),
   },
@@ -343,6 +351,15 @@ export const api = {
       request<UserSummary>(`/staff/${id}`, { method: 'PATCH', body: input }),
     resetPin: (id: string, pin: string) =>
       request<UserSummary>(`/staff/${id}/pin`, { method: 'PATCH', body: { pin } }),
+  },
+  printers: {
+    list: () => request<PrinterInfo[]>('/printers'),
+    test: () =>
+      request<PrintResult>('/printers/test', {
+        method: 'POST',
+        queueOffline: false,
+        label: 'Impresión de prueba',
+      }),
   },
   system: {
     network: () => request<NetworkInfo>('/system/network'),

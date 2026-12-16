@@ -4,6 +4,7 @@ import { createDatabase, migrateDatabase, type DatabaseConnection } from '../src
 import { seedDatabase, type SeedResult } from '../src/db/seed';
 import { DEMO_USERS, userId } from '../src/db/seed-data';
 import { RealtimeHub } from '../src/realtime/hub';
+import type { PrinterDriver } from '../src/printing/driver';
 
 export interface TestContext {
   app: FastifyInstance;
@@ -13,11 +14,23 @@ export interface TestContext {
   close: () => Promise<void>;
 }
 
-export function createTestContext(realtime = new RealtimeHub()): TestContext {
+export interface TestContextOptions {
+  printerDriver?: PrinterDriver;
+}
+
+export function createTestContext(
+  realtime = new RealtimeHub(),
+  options: TestContextOptions = {},
+): TestContext {
   const connection = createDatabase(':memory:');
   migrateDatabase(connection.db);
   const seed = seedDatabase(connection.db);
-  const app = buildApp({ connection, realtime, serveWeb: false });
+  const app = buildApp({
+    connection,
+    realtime,
+    serveWeb: false,
+    ...(options.printerDriver ? { printerDriver: options.printerDriver } : {}),
+  });
 
   return {
     app,

@@ -297,6 +297,8 @@ export function getLocationSettings(
     locationName: row.name,
     prepTargetMinutes: row.prepTargetMinutes,
     serviceMode: row.serviceMode,
+    printerName: row.printerName,
+    autoPrint: row.autoPrint,
   };
 }
 
@@ -314,6 +316,8 @@ export function updateLocationSettings(
         ? { prepTargetMinutes: input.prepTargetMinutes }
         : {}),
       ...(input.serviceMode !== undefined ? { serviceMode: input.serviceMode } : {}),
+      ...(input.printerName !== undefined ? { printerName: input.printerName } : {}),
+      ...(input.autoPrint !== undefined ? { autoPrint: input.autoPrint } : {}),
     })
     .where(and(eq(locations.id, current.locationId), eq(locations.tenantId, tenantId)))
     .run();
