@@ -4385,28 +4385,101 @@ textarea::placeholder {
   font-size: 0.64rem;
 }
 
+@page {
+  size: 58mm auto;
+  margin: 0;
+}
+
 @media print {
-  body * {
-    visibility: hidden !important;
+  html,
+  body {
+    width: 58mm;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #fff !important;
+    overflow: visible !important;
   }
 
-  .receipt-print-area,
-  .receipt-print-area * {
-    visibility: visible !important;
+  /* Deja en el papel solo el comprobante: sin menús, modales, URL ni encabezados. */
+  body *:not(:has(.receipt-print-area)):not(.receipt-print-area):not(.receipt-print-area *) {
+    display: none !important;
+  }
+
+  body *:has(.receipt-print-area) {
+    position: static !important;
+    inset: auto !important;
+    display: block !important;
+    width: auto !important;
+    max-width: none !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: visible !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    transform: none !important;
+    backdrop-filter: none !important;
   }
 
   .receipt-print-area {
-    position: absolute;
-    inset: 0;
-    display: block;
-    padding: 0;
+    display: block !important;
+    width: 58mm !important;
+    margin: 0 !important;
+    padding: 0 !important;
   }
 
-  .receipt {
-    width: 72mm;
-    border: 0;
-    border-radius: 0;
-    font-size: 9pt;
+  .receipt-print-area .receipt {
+    width: 58mm !important;
+    max-width: 58mm !important;
+    margin: 0 !important;
+    padding: 2mm 3mm !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: #fff !important;
+    color: #000 !important;
+    box-shadow: none !important;
+    font-size: 8.5pt !important;
+  }
+
+  .receipt-print-area .receipt-head strong {
+    font-size: 11pt;
+  }
+
+  .receipt-print-area .receipt-head span,
+  .receipt-print-area .receipt-meta,
+  .receipt-print-area .receipt-foot {
+    font-size: 7pt;
+  }
+
+  .receipt-print-area .receipt-meta {
+    flex-wrap: wrap;
+    gap: 0 6pt;
+  }
+
+  .receipt-print-area .receipt-lines li,
+  .receipt-print-area .receipt-payments li {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 6pt;
+  }
+
+  .receipt-print-area .receipt-lines li span:first-child {
+    flex: 1 1 auto;
+    overflow-wrap: anywhere;
+  }
+
+  .receipt-print-area .receipt-lines li span:last-child,
+  .receipt-print-area .receipt-payments li span:last-child {
+    flex: 0 0 auto;
+    text-align: right;
+    white-space: nowrap;
+  }
+
+  .receipt-print-area .receipt-total {
+    align-items: baseline;
   }
 }
 
@@ -5574,4 +5647,10 @@ textarea::placeholder {
   gap: 8px;
   flex-wrap: wrap;
   margin-bottom: 10px;
+}
+
+.printer-hint {
+  margin: 0 0 10px;
+  font-size: 0.74rem;
+  color: var(--muted);
 }

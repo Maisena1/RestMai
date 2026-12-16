@@ -620,15 +620,19 @@ export function CashPage() {
             {printerName && (
               <button
                 type="button"
-                className="button-secondary"
+                className="button-primary"
                 onClick={() => void printReceipt(receiptBill)}
                 disabled={printingReceipt}
               >
-                {printingReceipt ? 'Imprimiendo…' : 'Imprimir en impresora'}
+                {printingReceipt ? 'Imprimiendo…' : 'Imprimir comprobante'}
               </button>
             )}
-            <button type="button" className="button-primary" onClick={() => window.print()}>
-              Imprimir / PDF
+            <button
+              type="button"
+              className={printerName ? 'button-secondary' : 'button-primary'}
+              onClick={() => window.print()}
+            >
+              {printerName ? 'PDF' : 'Imprimir / PDF'}
             </button>
           </div>
           {printNotice && (

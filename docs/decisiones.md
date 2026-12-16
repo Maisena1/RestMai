@@ -573,3 +573,13 @@ del local.
   con opción de reintentar y el PDF sigue disponible.
 - No se guarda historial de impresiones (`print_jobs`): el comprobante se rearma desde la cuenta
   y se reimprime desde Caja cuando haga falta.
+
+## D-068 - Impresión automática y botón de comprobante
+
+- Al elegir una impresora en Configuración se activa `auto_print` por defecto (se puede destildar).
+  En el local ya quedó configurada "Nictom IT02" con impresión automática al cobrar.
+- El botón principal del comprobante (cobro y reimpresión de Caja) manda directo a la térmica
+  (`Imprimir comprobante`); el PDF del navegador queda como botón secundario.
+- El CSS de impresión usa `@page` de 58 mm con margen 0 y oculta por completo (no solo
+  invisibiliza) todo lo que no sea `.receipt-print-area`; así el papel no arrastra URL, fecha,
+  título de la página ni menús cuando se imprime desde el navegador.

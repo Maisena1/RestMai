@@ -562,7 +562,7 @@ export function BillPanel({ order, canCollect, onClose, onChanged, lite = false 
             {printerName && bill.paidCents > 0 && (
               <button
                 type="button"
-                className="button-secondary"
+                className="button-primary"
                 onClick={() => void printReceipt()}
                 disabled={printState === 'printing'}
               >
@@ -570,12 +570,18 @@ export function BillPanel({ order, canCollect, onClose, onChanged, lite = false 
                   ? 'Imprimiendo…'
                   : printState === 'ok'
                     ? 'Imprimir de nuevo'
-                    : 'Imprimir en impresora'}
+                    : 'Imprimir comprobante'}
               </button>
             )}
             {showReceipt && (
-              <button type="button" className="button-primary" onClick={() => window.print()}>
-                Imprimir / PDF
+              <button
+                type="button"
+                className={
+                  printerName && bill.paidCents > 0 ? 'button-secondary' : 'button-primary'
+                }
+                onClick={() => window.print()}
+              >
+                {printerName && bill.paidCents > 0 ? 'PDF' : 'Imprimir / PDF'}
               </button>
             )}
           </div>

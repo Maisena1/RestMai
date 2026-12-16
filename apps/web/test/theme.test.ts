@@ -20,7 +20,10 @@ describe('tema claro/oscuro', () => {
     const withoutThemes = css
       .replace(/:root\s*\{[^}]*\}/gs, '')
       .replace(/:root\[data-theme='dark'\]\s*\{[^}]*\}/gs, '');
-    const withoutReceipt = withoutThemes.replace(/\.receipt\s*\{[^}]*\}/gs, '');
+    // El comprobante es papel (siempre blanco y negro), también en modo oscuro.
+    const withoutReceipt = withoutThemes
+      .replace(/@media print\s*\{[\s\S]*?\n\}\n/, '')
+      .replace(/\.receipt\s*\{[^}]*\}/gs, '');
 
     const offenders = [
       ...withoutReceipt.matchAll(/background:\s*(#fff\b|#ffffff|white)\b/gi),

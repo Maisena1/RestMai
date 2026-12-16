@@ -360,11 +360,12 @@ PC850).
    Add-Printer -Name "Nictom IT02" -DriverName "Generic / Text Only" -PortName "USB001"
    ```
    El puerto USB de la impresora se ve en `Get-PrinterPort` (suele ser `USB001`).
-2. En la app, **Configuración → Impresora**: elegí "Nictom IT02", activá "Imprimir automáticamente
-   al cobrar la mesa" si se quiere automático y probá con **Imprimir prueba**.
-3. Al saldar una mesa se imprime el comprobante solo (si está activada la automática) o con el
-   botón **Imprimir en impresora**. En Caja, la reimpresión también tiene botón de impresora.
-   Si la impresora falla, el cobro igual queda registrado y se ofrece reintentar o bajar el PDF.
+2. En la app, **Configuración → Impresora**: elegí "Nictom IT02" (al elegirla queda activada la
+   impresión automática al cobrar; se puede destildar) y probá con **Imprimir prueba**.
+3. Al saldar una mesa se imprime el comprobante solo con el botón **Imprimir comprobante** como
+   respaldo manual. En Caja, la reimpresión también tiene botón de impresora. Si la impresora
+   falla, el cobro igual queda registrado y se ofrece reintentar o bajar el **PDF**, que imprime
+   únicamente el comprobante en papel de 58 mm (sin URL ni encabezados del navegador).
 
 ## Agregar un local nuevo
 

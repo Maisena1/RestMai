@@ -50,11 +50,16 @@ export function PrinterSection() {
   async function savePrinterName(value: string) {
     setSavingName(true);
     try {
-      await api.settings.update({ printerName: value || null });
+      // Al elegir una impresora, la impresión automática al cobrar queda activada.
+      await api.settings.update(
+        value ? { printerName: value, autoPrint: true } : { printerName: null },
+      );
       await refresh();
       setNotice({
         kind: 'success',
-        text: value ? `Impresora guardada: ${value}.` : 'Se desactivó la impresión.',
+        text: value
+          ? `Impresora guardada: ${value}. El comprobante se imprime solo al cobrar.`
+          : 'Se desactivó la impresión.',
       });
     } catch (error) {
       setNotice({
@@ -156,6 +161,11 @@ export function PrinterSection() {
         />
         <span>Imprimir automáticamente al cobrar la mesa</span>
       </label>
+
+      <p className="printer-hint">
+        Si la impresora está configurada, al saldar la cuenta el comprobante sale solo. El botón PDF
+        del comprobante queda como respaldo.
+      </p>
 
       <div className="printer-actions">
         <button
