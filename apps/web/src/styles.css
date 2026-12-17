@@ -82,6 +82,8 @@
 }
 
 html {
+  /* Base mas grande para leer mejor en el celular y la compu (18px en vez de 16px). */
+  font-size: 112.5%;
   -webkit-text-size-adjust: 100%;
 }
 
@@ -113,6 +115,7 @@ input,
 select,
 textarea {
   font: inherit;
+  font-size: 1rem;
   color: inherit;
 }
 
@@ -198,7 +201,7 @@ fieldset {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  font-size: 0.72rem;
+  font-size: 0.86rem;
   font-weight: 700;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -216,7 +219,7 @@ fieldset {
 
 .muted {
   color: var(--muted);
-  font-size: 0.88rem;
+  font-size: 0.97rem;
 }
 
 .spinner {
@@ -249,7 +252,7 @@ fieldset {
   padding: 0 20px;
   border-radius: 999px;
   font-weight: 650;
-  font-size: 0.92rem;
+  font-size: 1rem;
   line-height: 1.2;
   transition:
     background-color 150ms ease,
@@ -291,14 +294,14 @@ fieldset {
   padding: 0 12px;
   border: 1px solid var(--line);
   background: var(--surface);
-  font-size: 0.8rem;
+  font-size: 0.92rem;
   border-radius: 10px;
 }
 
 .button-compact {
   min-height: 42px;
   padding: 0 16px;
-  font-size: 0.86rem;
+  font-size: 0.95rem;
 }
 
 .button-primary:disabled,
@@ -350,7 +353,7 @@ fieldset {
   background: transparent;
   color: var(--accent-strong);
   font-weight: 650;
-  font-size: 0.84rem;
+  font-size: 0.95rem;
 }
 
 .link-button:hover {
@@ -367,7 +370,7 @@ fieldset {
   gap: 10px;
   padding: 12px 14px;
   border-radius: var(--radius-sm);
-  font-size: 0.86rem;
+  font-size: 0.95rem;
 }
 
 .alert-error {
@@ -383,7 +386,7 @@ fieldset {
 .notice {
   padding: 12px 16px;
   border-radius: var(--radius-sm);
-  font-size: 0.85rem;
+  font-size: 0.95rem;
   line-height: 1.45;
   margin: 16px 0;
 }
@@ -414,7 +417,7 @@ fieldset {
   background: var(--surface);
   border: 1px solid var(--line);
   box-shadow: 0 18px 48px -18px rgba(28, 25, 23, 0.4);
-  font-size: 0.88rem;
+  font-size: 0.97rem;
   animation: toastIn 220ms ease-out;
 }
 
@@ -525,7 +528,7 @@ fieldset {
   display: flex;
   align-items: center;
   gap: 10px;
-  font-size: 0.87rem;
+  font-size: 0.95rem;
   color: var(--ink-soft);
 }
 
@@ -543,7 +546,7 @@ fieldset {
   border: 1px dashed var(--line-strong);
   border-radius: var(--radius-sm);
   background: rgba(255, 253, 248, 0.6);
-  font-size: 0.78rem;
+  font-size: 0.9rem;
   color: var(--muted);
   max-width: 520px;
 }
@@ -554,14 +557,14 @@ fieldset {
   border-radius: 6px;
   background: var(--ink);
   color: var(--bg);
-  font-size: 0.65rem;
+  font-size: 0.8rem;
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
 }
 
 .login-footnote {
-  font-size: 0.76rem;
+  font-size: 0.9rem;
   color: var(--muted);
 }
 
@@ -595,7 +598,7 @@ fieldset {
 
 .step-label {
   display: block;
-  font-size: 0.68rem;
+  font-size: 0.82rem;
   font-weight: 700;
   letter-spacing: 0.13em;
   text-transform: uppercase;
@@ -611,7 +614,7 @@ fieldset {
   border-radius: 999px;
   background: var(--bg-deep);
   color: var(--ink-soft);
-  font-size: 0.7rem;
+  font-size: 0.82rem;
   font-weight: 600;
 }
 
@@ -658,7 +661,7 @@ fieldset {
   border-radius: 50%;
   background: var(--ink);
   color: var(--bg);
-  font-size: 0.78rem;
+  font-size: 0.9rem;
   font-weight: 700;
   letter-spacing: 0.02em;
 }
@@ -666,7 +669,7 @@ fieldset {
 .avatar-sm {
   width: 34px;
   height: 34px;
-  font-size: 0.68rem;
+  font-size: 0.82rem;
 }
 
 .staff-meta {
@@ -676,7 +679,7 @@ fieldset {
 }
 
 .staff-name {
-  font-size: 0.87rem;
+  font-size: 0.95rem;
   font-weight: 650;
   line-height: 1.25;
   white-space: nowrap;
@@ -685,7 +688,7 @@ fieldset {
 }
 
 .staff-role {
-  font-size: 0.73rem;
+  font-size: 0.86rem;
   color: var(--muted);
 }
 
@@ -736,12 +739,12 @@ fieldset {
 
 .pin-who strong {
   display: block;
-  font-size: 0.9rem;
+  font-size: 0.97rem;
   margin-top: 2px;
 }
 
 .pin-placeholder-text {
-  font-size: 0.84rem;
+  font-size: 0.95rem;
   color: var(--muted);
 }
 
@@ -784,7 +787,7 @@ fieldset {
   min-height: 20px;
   text-align: center;
   color: var(--red);
-  font-size: 0.82rem;
+  font-size: 0.92rem;
   font-weight: 500;
 }
 
@@ -792,7 +795,7 @@ fieldset {
   min-height: 20px;
   text-align: center;
   color: var(--muted);
-  font-size: 0.8rem;
+  font-size: 0.92rem;
 }
 
 .keypad {
@@ -835,7 +838,7 @@ fieldset {
 .keypad-action {
   background: var(--bg-deep);
   color: var(--muted);
-  font-size: 0.95rem;
+  font-size: 1rem;
 }
 
 /* ================================================================== */
@@ -880,7 +883,7 @@ fieldset {
   padding: 0 15px;
   border-radius: 999px;
   color: var(--muted);
-  font-size: 0.87rem;
+  font-size: 0.95rem;
   font-weight: 600;
   transition:
     background-color 140ms ease,
@@ -913,7 +916,7 @@ fieldset {
 }
 
 .session-name {
-  font-size: 0.83rem;
+  font-size: 0.92rem;
   font-weight: 650;
   white-space: nowrap;
   overflow: hidden;
@@ -921,7 +924,7 @@ fieldset {
 }
 
 .session-role {
-  font-size: 0.7rem;
+  font-size: 0.82rem;
   color: var(--muted);
 }
 
@@ -937,7 +940,7 @@ fieldset {
   gap: 7px;
   padding: 22px 0 calc(24px + env(safe-area-inset-bottom));
   border-top: 1px solid var(--line);
-  font-size: 0.78rem;
+  font-size: 0.9rem;
   color: var(--muted);
 }
 
@@ -982,7 +985,7 @@ fieldset {
 
 .page-lead {
   color: var(--muted);
-  font-size: 0.92rem;
+  font-size: 1rem;
   max-width: 62ch;
 }
 
@@ -1003,7 +1006,7 @@ fieldset {
   border: 1px solid var(--line);
   border-radius: 999px;
   background: var(--surface);
-  font-size: 0.76rem;
+  font-size: 0.9rem;
   font-weight: 600;
   color: var(--muted);
 }
@@ -1073,7 +1076,7 @@ fieldset {
   background: transparent;
   outline: none;
   color: var(--ink);
-  font-size: 0.95rem;
+  font-size: 1rem;
 }
 
 .search-field input::placeholder {
@@ -1097,7 +1100,7 @@ fieldset {
 }
 
 .result-count {
-  font-size: 0.8rem;
+  font-size: 0.92rem;
   color: var(--muted);
   white-space: nowrap;
 }
@@ -1121,7 +1124,7 @@ fieldset {
   border-radius: 999px;
   background: var(--surface);
   color: var(--ink-soft);
-  font-size: 0.84rem;
+  font-size: 0.95rem;
   font-weight: 600;
   transition:
     background-color 140ms ease,
@@ -1143,14 +1146,15 @@ fieldset {
 .chip-count {
   display: inline-grid;
   place-items: center;
-  min-width: 20px;
-  height: 20px;
-  padding: 0 5px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
   border-radius: 999px;
   background: var(--bg-deep);
   color: var(--muted);
-  font-size: 0.68rem;
+  font-size: 0.82rem;
   font-weight: 700;
+  line-height: 1;
 }
 
 .chip.is-active .chip-count {
@@ -1190,7 +1194,7 @@ fieldset {
   border-radius: 999px;
   background: var(--bg-deep);
   color: var(--muted);
-  font-size: 0.72rem;
+  font-size: 0.86rem;
   font-weight: 700;
 }
 
@@ -1226,7 +1230,8 @@ fieldset {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 4px 8px;
+  flex-wrap: wrap;
   margin-bottom: 12px;
 }
 
@@ -1238,7 +1243,7 @@ fieldset {
 
 .product-card p {
   margin-top: 6px;
-  font-size: 0.82rem;
+  font-size: 0.92rem;
   color: var(--muted);
   display: -webkit-box;
   -webkit-line-clamp: 2;
@@ -1263,7 +1268,7 @@ fieldset {
 }
 
 .see-detail {
-  font-size: 0.76rem;
+  font-size: 0.9rem;
   font-weight: 600;
   color: var(--accent-strong);
 }
@@ -1274,7 +1279,7 @@ fieldset {
   gap: 4px;
   padding: 3px 8px;
   border-radius: 999px;
-  font-size: 0.69rem;
+  font-size: 0.82rem;
   font-weight: 650;
   white-space: nowrap;
 }
@@ -1290,7 +1295,7 @@ fieldset {
 }
 
 .modifier-count {
-  font-size: 0.7rem;
+  font-size: 0.82rem;
   color: var(--muted);
   white-space: nowrap;
 }
@@ -1324,7 +1329,7 @@ fieldset {
 
 .empty-state p {
   color: var(--muted);
-  font-size: 0.88rem;
+  font-size: 0.97rem;
   max-width: 46ch;
 }
 
@@ -1372,7 +1377,7 @@ fieldset {
 .sheet-description {
   margin-top: 12px;
   color: var(--muted);
-  font-size: 0.9rem;
+  font-size: 0.97rem;
 }
 
 .sheet-meta {
@@ -1389,7 +1394,7 @@ fieldset {
 .sheet-empty {
   padding: 20px 0;
   color: var(--muted);
-  font-size: 0.88rem;
+  font-size: 0.97rem;
 }
 
 .modifier-groups {
@@ -1406,12 +1411,12 @@ fieldset {
 }
 
 .modifier-group-head h3 {
-  font-size: 0.92rem;
+  font-size: 1rem;
   font-weight: 650;
 }
 
 .modifier-group-head span {
-  font-size: 0.72rem;
+  font-size: 0.86rem;
   color: var(--muted);
 }
 
@@ -1426,7 +1431,7 @@ fieldset {
   gap: 12px;
   padding: 9px 0;
   border-bottom: 1px dashed var(--line);
-  font-size: 0.87rem;
+  font-size: 0.95rem;
 }
 
 .modifier-group li:last-child {
@@ -1435,7 +1440,7 @@ fieldset {
 
 .modifier-price {
   color: var(--accent-strong);
-  font-size: 0.8rem;
+  font-size: 0.92rem;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -1451,7 +1456,7 @@ fieldset {
 }
 
 .sheet-foot p {
-  font-size: 0.78rem;
+  font-size: 0.9rem;
   color: var(--muted);
   max-width: 34ch;
 }
@@ -1508,7 +1513,7 @@ fieldset {
   border-radius: 999px;
   background: transparent;
   color: var(--muted);
-  font-size: 0.86rem;
+  font-size: 0.95rem;
   font-weight: 600;
 }
 
@@ -1525,13 +1530,14 @@ fieldset {
 .admin-tab-count {
   display: inline-grid;
   place-items: center;
-  min-width: 20px;
-  height: 20px;
-  padding: 0 5px;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 6px;
   border-radius: 999px;
   background: rgba(28, 25, 23, 0.07);
-  font-size: 0.68rem;
+  font-size: 0.82rem;
   font-weight: 700;
+  line-height: 1;
 }
 
 .admin-tab.is-active .admin-tab-count {
@@ -1593,13 +1599,13 @@ fieldset {
 }
 
 .field > span {
-  font-size: 0.78rem;
+  font-size: 0.9rem;
   font-weight: 650;
   color: var(--ink-soft);
 }
 
 .field small {
-  font-size: 0.72rem;
+  font-size: 0.86rem;
   color: var(--muted);
 }
 
@@ -1617,7 +1623,7 @@ textarea {
   border-radius: var(--radius-sm);
   background: var(--field-bg);
   color: var(--ink);
-  font-size: 0.92rem;
+  font-size: 1rem;
   transition:
     border-color 140ms ease,
     box-shadow 140ms ease;
@@ -1663,7 +1669,7 @@ textarea::placeholder {
 .money-input > span {
   padding-left: 12px;
   color: var(--muted);
-  font-size: 0.88rem;
+  font-size: 0.97rem;
 }
 
 .money-input input {
@@ -1711,12 +1717,12 @@ textarea::placeholder {
 }
 
 .switch-row strong {
-  font-size: 0.86rem;
+  font-size: 0.95rem;
   font-weight: 650;
 }
 
 .switch-row small {
-  font-size: 0.76rem;
+  font-size: 0.9rem;
   color: var(--muted);
 }
 
@@ -1729,7 +1735,7 @@ textarea::placeholder {
 
 .group-picker legend {
   padding: 0 6px;
-  font-size: 0.78rem;
+  font-size: 0.9rem;
   font-weight: 650;
   color: var(--ink-soft);
 }
@@ -1775,12 +1781,12 @@ textarea::placeholder {
 }
 
 .check-tile strong {
-  font-size: 0.83rem;
+  font-size: 0.92rem;
   font-weight: 650;
 }
 
 .check-tile small {
-  font-size: 0.72rem;
+  font-size: 0.86rem;
   color: var(--muted);
 }
 
@@ -1822,20 +1828,20 @@ textarea::placeholder {
 }
 
 .admin-row-title h3 {
-  font-size: 0.96rem;
+  font-size: 1rem;
   font-weight: 650;
   line-height: 1.3;
 }
 
 .admin-row-main p {
   margin-top: 2px;
-  font-size: 0.78rem;
+  font-size: 0.9rem;
   color: var(--muted);
 }
 
 .admin-row-price {
   flex: 0 0 auto;
-  font-size: 0.9rem;
+  font-size: 0.97rem;
   font-weight: 650;
   font-variant-numeric: tabular-nums;
 }
@@ -1852,7 +1858,7 @@ textarea::placeholder {
   align-items: center;
   padding: 3px 8px;
   border-radius: 999px;
-  font-size: 0.66rem;
+  font-size: 0.8rem;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -1880,7 +1886,7 @@ textarea::placeholder {
   padding: 28px 12px;
   text-align: center;
   color: var(--muted);
-  font-size: 0.88rem;
+  font-size: 0.97rem;
 }
 
 .admin-loading {
@@ -1890,7 +1896,7 @@ textarea::placeholder {
   gap: 14px;
   min-height: 220px;
   color: var(--muted);
-  font-size: 0.9rem;
+  font-size: 0.97rem;
 }
 
 .group-card-grid {
@@ -1914,13 +1920,13 @@ textarea::placeholder {
 }
 
 .group-card-head h3 {
-  font-size: 0.98rem;
+  font-size: 1rem;
   font-weight: 650;
 }
 
 .group-card-head p {
   margin-top: 3px;
-  font-size: 0.75rem;
+  font-size: 0.86rem;
   color: var(--muted);
 }
 
@@ -1939,7 +1945,7 @@ textarea::placeholder {
   border: 1px solid var(--line);
   border-radius: 999px;
   background: var(--card-bg);
-  font-size: 0.75rem;
+  font-size: 0.86rem;
 }
 
 .modifier-chip-list li span:last-child {
@@ -1966,7 +1972,7 @@ textarea::placeholder {
 }
 
 .modifier-editor-head h3 {
-  font-size: 0.88rem;
+  font-size: 0.97rem;
   font-weight: 650;
 }
 
@@ -1984,21 +1990,21 @@ textarea::placeholder {
 }
 
 .row-index {
-  font-size: 0.72rem;
+  font-size: 0.86rem;
   color: var(--muted);
   text-align: center;
 }
 
 .modifier-editor-row input {
   min-height: 42px;
-  font-size: 0.86rem;
+  font-size: 0.95rem;
 }
 
 .inline-check {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 0.76rem;
+  font-size: 0.9rem;
   color: var(--muted);
   white-space: nowrap;
 }
@@ -2012,7 +2018,7 @@ textarea::placeholder {
 
 .admin-footnote {
   margin-top: 14px;
-  font-size: 0.75rem;
+  font-size: 0.86rem;
   color: var(--muted);
 }
 
@@ -2123,7 +2129,7 @@ textarea::placeholder {
     min-height: 54px;
     padding: 4px 12px;
     border-radius: 14px;
-    font-size: 0.72rem;
+    font-size: 0.86rem;
   }
 
   .nav-link.is-active {
@@ -2271,7 +2277,7 @@ textarea::placeholder {
   }
 
   .login-hero-copy .lead {
-    font-size: 0.95rem;
+    font-size: 1rem;
   }
 
   .demo-hint {
@@ -2333,7 +2339,7 @@ textarea::placeholder {
   align-items: center;
   gap: 14px;
   flex: 0 0 auto;
-  font-size: 0.76rem;
+  font-size: 0.9rem;
   color: var(--muted);
 }
 
@@ -2418,7 +2424,8 @@ textarea::placeholder {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 8px;
+  gap: 2px 8px;
+  flex-wrap: wrap;
 }
 
 .table-name {
@@ -2433,7 +2440,7 @@ textarea::placeholder {
   align-items: center;
   padding: 3px 8px;
   border-radius: 999px;
-  font-size: 0.65rem;
+  font-size: 0.8rem;
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -2461,7 +2468,7 @@ textarea::placeholder {
 }
 
 .table-seats {
-  font-size: 0.75rem;
+  font-size: 0.86rem;
   color: var(--muted);
 }
 
@@ -2478,12 +2485,12 @@ textarea::placeholder {
   align-items: baseline;
   justify-content: space-between;
   gap: 8px;
-  font-size: 0.76rem;
+  font-size: 0.9rem;
   color: var(--muted);
 }
 
 .table-order-line strong {
-  font-size: 0.98rem;
+  font-size: 1rem;
   color: var(--ink);
   font-variant-numeric: tabular-nums;
 }
@@ -2493,7 +2500,7 @@ textarea::placeholder {
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
-  font-size: 0.72rem;
+  font-size: 0.86rem;
   color: var(--muted);
 }
 
@@ -2508,7 +2515,7 @@ textarea::placeholder {
   gap: 8px;
   margin-top: auto;
   padding-top: 14px;
-  font-size: 0.75rem;
+  font-size: 0.86rem;
   color: var(--muted);
 }
 
@@ -2566,19 +2573,19 @@ textarea::placeholder {
   min-width: 34px;
   text-align: center;
   font-weight: 700;
-  font-size: 0.95rem;
+  font-size: 1rem;
   font-variant-numeric: tabular-nums;
 }
 
 .stepper-sm button {
   width: 30px;
   height: 30px;
-  font-size: 0.95rem;
+  font-size: 1rem;
 }
 
 .stepper-sm > span {
   min-width: 26px;
-  font-size: 0.85rem;
+  font-size: 0.95rem;
 }
 
 .stepper-lg {
@@ -2598,7 +2605,7 @@ textarea::placeholder {
 
 .field-label {
   display: block;
-  font-size: 0.78rem;
+  font-size: 0.9rem;
   font-weight: 650;
   color: var(--ink-soft);
 }
@@ -2665,7 +2672,7 @@ textarea::placeholder {
 
 .modal-head p {
   margin-top: 4px;
-  font-size: 0.8rem;
+  font-size: 0.92rem;
   color: var(--muted);
 }
 
@@ -2795,7 +2802,7 @@ textarea::placeholder {
 }
 
 .order-item-title strong {
-  font-size: 0.93rem;
+  font-size: 1rem;
   font-weight: 650;
 }
 
@@ -2808,14 +2815,14 @@ textarea::placeholder {
   border-radius: 7px;
   background: var(--bg-deep);
   color: var(--ink-soft);
-  font-size: 0.74rem;
+  font-size: 0.86rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
 
 .order-item-total {
   margin-left: auto;
-  font-size: 0.85rem;
+  font-size: 0.95rem;
   font-weight: 650;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -2830,7 +2837,7 @@ textarea::placeholder {
 }
 
 .order-item-modifiers li {
-  font-size: 0.76rem;
+  font-size: 0.9rem;
   color: var(--muted);
 }
 
@@ -2841,7 +2848,7 @@ textarea::placeholder {
 .order-item-note {
   margin-top: 5px;
   padding-left: 34px;
-  font-size: 0.76rem;
+  font-size: 0.9rem;
   color: var(--amber);
 }
 
@@ -2867,7 +2874,7 @@ textarea::placeholder {
 
 .note-editor input {
   min-height: 38px;
-  font-size: 0.82rem;
+  font-size: 0.92rem;
 }
 
 .ticket-list {
@@ -2893,13 +2900,13 @@ textarea::placeholder {
 }
 
 .ticket-number {
-  font-size: 0.8rem;
+  font-size: 0.92rem;
   font-weight: 700;
 }
 
 .ticket-time {
   margin-left: auto;
-  font-size: 0.72rem;
+  font-size: 0.86rem;
   color: var(--muted);
 }
 
@@ -2913,7 +2920,7 @@ textarea::placeholder {
   display: inline-flex;
   padding: 2px 7px;
   border-radius: 999px;
-  font-size: 0.64rem;
+  font-size: 0.8rem;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
@@ -2954,7 +2961,7 @@ textarea::placeholder {
 }
 
 .order-empty span {
-  font-size: 0.83rem;
+  font-size: 0.92rem;
   color: var(--muted);
 }
 
@@ -2974,7 +2981,7 @@ textarea::placeholder {
 }
 
 .order-send-total span {
-  font-size: 0.72rem;
+  font-size: 0.86rem;
   color: var(--muted);
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -3046,7 +3053,7 @@ textarea::placeholder {
 }
 
 .composer-subhead h3 {
-  font-size: 0.8rem;
+  font-size: 0.92rem;
   font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -3054,7 +3061,7 @@ textarea::placeholder {
 }
 
 .composer-subhead span {
-  font-size: 0.7rem;
+  font-size: 0.82rem;
   color: var(--muted);
 }
 
@@ -3085,13 +3092,13 @@ textarea::placeholder {
 }
 
 .frequent-chip span:first-child {
-  font-size: 0.78rem;
+  font-size: 0.9rem;
   font-weight: 600;
   line-height: 1.2;
 }
 
 .frequent-chip span:last-child {
-  font-size: 0.7rem;
+  font-size: 0.82rem;
   color: var(--muted);
 }
 
@@ -3110,7 +3117,7 @@ textarea::placeholder {
   justify-content: space-between;
   gap: 8px;
   margin-bottom: 7px;
-  font-size: 0.82rem;
+  font-size: 0.92rem;
   font-weight: 700;
   color: var(--ink-soft);
 }
@@ -3124,7 +3131,7 @@ textarea::placeholder {
   border-radius: 999px;
   background: var(--bg-deep);
   color: var(--muted);
-  font-size: 0.66rem;
+  font-size: 0.8rem;
 }
 
 .composer-list {
@@ -3181,13 +3188,13 @@ textarea::placeholder {
 }
 
 .composer-item-name {
-  font-size: 0.86rem;
+  font-size: 0.95rem;
   font-weight: 650;
   line-height: 1.25;
 }
 
 .composer-item-desc {
-  font-size: 0.74rem;
+  font-size: 0.86rem;
   color: var(--muted);
   white-space: nowrap;
   overflow: hidden;
@@ -3196,7 +3203,7 @@ textarea::placeholder {
 }
 
 .composer-item-meta {
-  font-size: 0.68rem;
+  font-size: 0.82rem;
   color: var(--accent-strong);
 }
 
@@ -3206,7 +3213,7 @@ textarea::placeholder {
   align-items: flex-end;
   gap: 3px;
   flex: 0 0 auto;
-  font-size: 0.85rem;
+  font-size: 0.95rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }
@@ -3241,7 +3248,7 @@ textarea::placeholder {
 }
 
 .sheet-unit-price {
-  font-size: 0.85rem;
+  font-size: 0.95rem;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
@@ -3252,7 +3259,7 @@ textarea::placeholder {
 }
 
 .sheet-total span {
-  font-size: 0.7rem;
+  font-size: 0.82rem;
   color: var(--muted);
   text-transform: uppercase;
   letter-spacing: 0.08em;
@@ -3278,7 +3285,7 @@ textarea::placeholder {
   border-radius: 999px;
   background: var(--accent-soft);
   color: var(--accent-strong);
-  font-size: 0.6rem;
+  font-size: 0.78rem;
   font-weight: 700;
   letter-spacing: 0.05em;
   text-transform: uppercase;
@@ -3328,12 +3335,12 @@ textarea::placeholder {
 }
 
 .option-name {
-  font-size: 0.85rem;
+  font-size: 0.95rem;
   font-weight: 550;
 }
 
 .option-price {
-  font-size: 0.73rem;
+  font-size: 0.86rem;
   color: var(--muted);
   white-space: nowrap;
 }
@@ -3371,12 +3378,12 @@ textarea::placeholder {
 }
 
 .table-pick strong {
-  font-size: 0.92rem;
+  font-size: 1rem;
   font-weight: 650;
 }
 
 .table-pick span {
-  font-size: 0.74rem;
+  font-size: 0.86rem;
   color: var(--muted);
 }
 
@@ -3472,11 +3479,16 @@ textarea::placeholder {
     width: 100%;
   }
 
-  .order-topbar-actions .button-secondary {
-    flex: 1;
+  .order-topbar-actions .button-secondary,
+  .order-topbar-actions .button-primary {
+    flex: 1 1 calc(50% - 4px);
     min-width: 0;
-    padding: 0 10px;
-    font-size: 0.78rem;
+    min-height: 44px;
+    padding: 6px 10px;
+    font-size: 0.9rem;
+    line-height: 1.15;
+    white-space: normal;
+    text-align: center;
   }
 
   .modal-backdrop {
@@ -3615,7 +3627,7 @@ textarea::placeholder {
   border: 1px solid var(--line);
   border-radius: 999px;
   background: var(--surface);
-  font-size: 0.74rem;
+  font-size: 0.86rem;
   color: var(--muted);
 }
 
@@ -3629,14 +3641,14 @@ textarea::placeholder {
   min-height: 30px;
   padding: 3px 6px;
   border-radius: 8px;
-  font-size: 0.8rem;
+  font-size: 0.92rem;
   font-weight: 700;
   text-align: center;
   font-variant-numeric: tabular-nums;
 }
 
 .kds-target-flat {
-  font-size: 0.74rem;
+  font-size: 0.86rem;
   color: var(--muted);
   padding: 6px 10px;
   border: 1px dashed var(--line-strong);
@@ -3683,7 +3695,7 @@ textarea::placeholder {
 }
 
 .kds-column-head h2 {
-  font-size: 0.76rem;
+  font-size: 0.9rem;
   font-weight: 750;
   letter-spacing: 0.09em;
   text-transform: uppercase;
@@ -3748,7 +3760,7 @@ textarea::placeholder {
 }
 
 .kds-number {
-  font-size: 0.72rem;
+  font-size: 0.86rem;
   font-weight: 750;
   color: var(--muted);
   background: var(--bg-deep);
@@ -3766,7 +3778,7 @@ textarea::placeholder {
 
 .kds-clock {
   font-family: var(--font-mono, ui-monospace, SFMono-Regular, Menlo, monospace);
-  font-size: 0.86rem;
+  font-size: 0.95rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
   color: var(--ink-soft);
@@ -3781,7 +3793,7 @@ textarea::placeholder {
   border-radius: 999px;
   background: var(--red-soft);
   color: var(--red);
-  font-size: 0.61rem;
+  font-size: 0.78rem;
   font-weight: 750;
   letter-spacing: 0.03em;
   text-transform: uppercase;
@@ -3793,7 +3805,7 @@ textarea::placeholder {
   align-items: center;
   gap: 4px 10px;
   flex-wrap: wrap;
-  font-size: 0.68rem;
+  font-size: 0.82rem;
   color: var(--muted);
 }
 
@@ -3819,21 +3831,21 @@ textarea::placeholder {
 
 .kds-qty {
   min-width: 24px;
-  font-size: 0.72rem;
+  font-size: 0.86rem;
   font-weight: 750;
   font-variant-numeric: tabular-nums;
   color: var(--accent-strong);
 }
 
 .kds-item-line strong {
-  font-size: 0.88rem;
+  font-size: 0.97rem;
   font-weight: 650;
   line-height: 1.25;
 }
 
 .kds-item-price {
   margin-left: auto;
-  font-size: 0.72rem;
+  font-size: 0.86rem;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -3845,13 +3857,13 @@ textarea::placeholder {
 
 .kds-modifiers {
   padding-left: 31px;
-  font-size: 0.72rem;
+  font-size: 0.86rem;
   color: var(--muted);
 }
 
 .kds-note {
   padding-left: 31px;
-  font-size: 0.74rem;
+  font-size: 0.86rem;
   font-weight: 600;
   color: var(--amber);
 }
@@ -3882,7 +3894,7 @@ textarea::placeholder {
   border-radius: 10px;
   background: var(--green-soft);
   color: var(--green);
-  font-size: 0.76rem;
+  font-size: 0.9rem;
   font-weight: 700;
 }
 
@@ -3891,7 +3903,7 @@ textarea::placeholder {
   border: 1px dashed var(--line-strong);
   border-radius: var(--radius-sm);
   text-align: center;
-  font-size: 0.76rem;
+  font-size: 0.9rem;
   color: var(--muted);
 }
 
@@ -3949,24 +3961,24 @@ textarea::placeholder {
 }
 
 .toast-card-body strong {
-  font-size: 0.86rem;
+  font-size: 0.95rem;
   line-height: 1.25;
 }
 
 .toast-card-sub {
-  font-size: 0.72rem;
+  font-size: 0.86rem;
   color: var(--muted);
 }
 
 .toast-card-items {
   margin-top: 2px;
-  font-size: 0.74rem;
+  font-size: 0.86rem;
   color: var(--ink-soft);
 }
 
 .toast-card-link {
   margin-top: 4px;
-  font-size: 0.75rem;
+  font-size: 0.86rem;
   font-weight: 650;
   color: var(--accent-strong);
   text-decoration: none;
@@ -4070,7 +4082,7 @@ textarea::placeholder {
 }
 
 .bill-label {
-  font-size: 0.66rem;
+  font-size: 0.84rem;
   font-weight: 750;
   letter-spacing: 0.09em;
   text-transform: uppercase;
@@ -4112,7 +4124,7 @@ textarea::placeholder {
 
 .bill-qty {
   min-width: 26px;
-  font-size: 0.74rem;
+  font-size: 0.86rem;
   font-weight: 750;
   color: var(--accent-strong);
   font-variant-numeric: tabular-nums;
@@ -4127,28 +4139,28 @@ textarea::placeholder {
 }
 
 .bill-line-body strong {
-  font-size: 0.88rem;
+  font-size: 0.97rem;
 }
 
 .bill-line-body span {
-  font-size: 0.72rem;
+  font-size: 0.86rem;
   color: var(--muted);
 }
 
 .bill-line-total {
-  font-size: 0.84rem;
+  font-size: 0.95rem;
   font-weight: 650;
   font-variant-numeric: tabular-nums;
 }
 
 .bill-empty {
   color: var(--muted);
-  font-size: 0.82rem;
+  font-size: 0.92rem;
 }
 
 .bill-payments h3,
 .bill-split h3 {
-  font-size: 0.7rem;
+  font-size: 0.82rem;
   font-weight: 750;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -4171,7 +4183,7 @@ textarea::placeholder {
   border: 1px solid var(--line);
   border-radius: 10px;
   background: var(--surface);
-  font-size: 0.8rem;
+  font-size: 0.92rem;
 }
 
 .bill-method {
@@ -4180,7 +4192,7 @@ textarea::placeholder {
 
 .bill-ref {
   color: var(--muted);
-  font-size: 0.72rem;
+  font-size: 0.86rem;
 }
 
 .bill-split {
@@ -4200,7 +4212,7 @@ textarea::placeholder {
   align-items: center;
   gap: 8px;
   flex-wrap: wrap;
-  font-size: 0.78rem;
+  font-size: 0.9rem;
 }
 
 .bill-split-row input {
@@ -4248,7 +4260,7 @@ textarea::placeholder {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  font-size: 0.74rem;
+  font-size: 0.9rem;
   font-weight: 650;
   color: var(--ink-soft);
 }
@@ -4258,17 +4270,18 @@ textarea::placeholder {
   align-items: center;
   gap: 6px;
   flex-wrap: wrap;
-  font-size: 0.74rem;
+  font-size: 0.86rem;
   color: var(--muted);
 }
 
 .bill-submit {
   min-height: 46px;
-  font-size: 0.9rem;
+  font-size: 0.97rem;
 }
 
 .bill-hint {
-  font-size: 0.74rem;
+  font-size: 0.95rem;
+  line-height: 1.35;
   color: var(--muted);
 }
 
@@ -4286,7 +4299,7 @@ textarea::placeholder {
   background: var(--green-soft);
   color: var(--green);
   font-weight: 650;
-  font-size: 0.84rem;
+  font-size: 0.95rem;
 }
 
 .bill-receipt-actions {
@@ -4316,7 +4329,7 @@ textarea::placeholder {
   background: var(--paper);
   color: var(--paper-ink);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.72rem;
+  font-size: 0.86rem;
   line-height: 1.45;
 }
 
@@ -4336,7 +4349,7 @@ textarea::placeholder {
 }
 
 .receipt-head span {
-  font-size: 0.64rem;
+  font-size: 0.8rem;
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
@@ -4347,7 +4360,7 @@ textarea::placeholder {
   gap: 6px;
   padding: 6px 0;
   border-bottom: 1px dashed #999;
-  font-size: 0.66rem;
+  font-size: 0.8rem;
 }
 
 .receipt-lines {
@@ -4368,7 +4381,7 @@ textarea::placeholder {
   display: flex;
   justify-content: space-between;
   padding: 6px 0;
-  font-size: 0.86rem;
+  font-size: 0.95rem;
 }
 
 .receipt-payments {
@@ -4382,7 +4395,7 @@ textarea::placeholder {
   padding-top: 8px;
   border-top: 1px dashed #999;
   text-align: center;
-  font-size: 0.64rem;
+  font-size: 0.8rem;
 }
 
 @page {
@@ -4480,6 +4493,7 @@ textarea::placeholder {
 
   .receipt-print-area .receipt-total {
     align-items: baseline;
+    font-size: 10pt;
   }
 }
 
@@ -4513,7 +4527,7 @@ textarea::placeholder {
 }
 
 .cash-card-sub {
-  font-size: 0.68rem;
+  font-size: 0.82rem;
   color: var(--muted);
 }
 
@@ -4533,7 +4547,7 @@ textarea::placeholder {
   gap: 4px;
   flex: 1;
   min-width: 160px;
-  font-size: 0.74rem;
+  font-size: 0.9rem;
   font-weight: 650;
   color: var(--ink-soft);
 }
@@ -4553,7 +4567,7 @@ textarea::placeholder {
   border: 1px solid var(--line);
   border-radius: 10px;
   background: var(--surface-2);
-  font-size: 0.8rem;
+  font-size: 0.92rem;
 }
 
 .cash-difference-row {
@@ -4602,13 +4616,13 @@ textarea::placeholder {
 .data-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.84rem;
+  font-size: 0.95rem;
 }
 
 .data-table th {
   padding: 8px 10px;
   text-align: left;
-  font-size: 0.66rem;
+  font-size: 0.8rem;
   font-weight: 750;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -4639,7 +4653,7 @@ textarea::placeholder {
 }
 
 .section-head h2 {
-  font-size: 0.98rem;
+  font-size: 1rem;
 }
 
 .section-count {
@@ -4650,16 +4664,17 @@ textarea::placeholder {
   padding: 0 6px;
   border-radius: 999px;
   background: var(--bg-deep);
-  font-size: 0.68rem;
+  font-size: 0.82rem;
   font-weight: 750;
   color: var(--ink-soft);
+  line-height: 1;
 }
 
 .checkbox-row {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 0.8rem;
+  font-size: 0.92rem;
 }
 
 .checkbox-row input {
@@ -4685,12 +4700,12 @@ textarea::placeholder {
 
 .stock-alert strong {
   display: block;
-  font-size: 0.84rem;
+  font-size: 0.95rem;
 }
 
 .stock-alert p {
   margin-top: 3px;
-  font-size: 0.76rem;
+  font-size: 0.9rem;
   color: var(--ink-soft);
 }
 
@@ -4702,7 +4717,7 @@ textarea::placeholder {
 }
 
 .stock-unit {
-  font-size: 0.68rem;
+  font-size: 0.82rem;
   color: var(--muted);
   text-transform: lowercase;
 }
@@ -4712,7 +4727,7 @@ textarea::placeholder {
   border-radius: 999px;
   background: var(--red-soft);
   color: var(--red);
-  font-size: 0.62rem;
+  font-size: 0.78rem;
   font-weight: 750;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -4733,7 +4748,7 @@ textarea::placeholder {
   display: flex;
   flex-direction: column;
   gap: 4px;
-  font-size: 0.74rem;
+  font-size: 0.9rem;
   font-weight: 650;
   color: var(--ink-soft);
 }
@@ -4746,7 +4761,7 @@ textarea::placeholder {
 
 .stock-hint {
   margin-top: -4px;
-  font-size: 0.74rem;
+  font-size: 0.86rem;
 }
 
 .stock-recipe {
@@ -4777,7 +4792,7 @@ textarea::placeholder {
 
 .recipe-name {
   flex: 1;
-  font-size: 0.84rem;
+  font-size: 0.95rem;
   font-weight: 650;
 }
 
@@ -4816,14 +4831,14 @@ textarea::placeholder {
   flex-wrap: wrap;
   padding-bottom: 8px;
   border-bottom: 1px solid var(--line);
-  font-size: 0.8rem;
+  font-size: 0.92rem;
 }
 
 .stock-kind {
   padding: 1px 8px;
   border-radius: 999px;
   background: var(--bg-deep);
-  font-size: 0.64rem;
+  font-size: 0.8rem;
   font-weight: 750;
   text-transform: uppercase;
   letter-spacing: 0.04em;
@@ -4855,7 +4870,7 @@ textarea::placeholder {
 .stock-history-meta {
   flex: 1;
   min-width: 160px;
-  font-size: 0.7rem;
+  font-size: 0.82rem;
   color: var(--muted);
 }
 
@@ -4869,13 +4884,13 @@ textarea::placeholder {
   border-radius: 999px;
   border: 1px solid var(--line);
   background: var(--surface);
-  font-size: 0.68rem;
+  font-size: 0.82rem;
   font-weight: 650;
   white-space: nowrap;
 }
 
 .offline-chip strong {
-  font-size: 0.64rem;
+  font-size: 0.8rem;
   padding: 1px 6px;
   border-radius: 999px;
   background: var(--bg-deep);
@@ -4964,7 +4979,7 @@ textarea::placeholder {
 }
 
 .dash-card-detail {
-  font-size: 0.68rem;
+  font-size: 0.82rem;
   color: var(--muted);
 }
 
@@ -4995,10 +5010,10 @@ textarea::placeholder {
 }
 
 .dash-bar-value {
-  font-size: 0.52rem;
+  font-size: 0.72rem;
   color: var(--muted);
   writing-mode: vertical-rl;
-  max-height: 44px;
+  max-height: 64px;
   overflow: hidden;
   opacity: 0;
 }
@@ -5035,14 +5050,14 @@ textarea::placeholder {
 }
 
 .dash-bar-hour {
-  font-size: 0.56rem;
+  font-size: 0.74rem;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
 
 .dash-compare {
   margin-top: 10px;
-  font-size: 0.78rem;
+  font-size: 0.9rem;
   color: var(--ink-soft);
 }
 
@@ -5064,7 +5079,7 @@ textarea::placeholder {
   gap: 8px;
   padding: 8px 0;
   border-bottom: 1px solid var(--line);
-  font-size: 0.82rem;
+  font-size: 0.92rem;
 }
 
 .dash-top-list li:last-child {
@@ -5074,12 +5089,12 @@ textarea::placeholder {
 .dash-rank {
   display: inline-grid;
   place-items: center;
-  width: 20px;
-  height: 20px;
+  width: 22px;
+  height: 22px;
   flex: 0 0 auto;
   border-radius: 999px;
   background: var(--bg-deep);
-  font-size: 0.62rem;
+  font-size: 0.78rem;
   font-weight: 750;
 }
 
@@ -5093,7 +5108,7 @@ textarea::placeholder {
 
 .dash-top-qty {
   color: var(--muted);
-  font-size: 0.72rem;
+  font-size: 0.86rem;
 }
 
 .dash-alert-list {
@@ -5109,7 +5124,7 @@ textarea::placeholder {
   padding: 9px 11px;
   border-radius: 10px;
   border: 1px solid var(--line);
-  font-size: 0.8rem;
+  font-size: 0.92rem;
 }
 
 .dash-alert-list li.is-red {
@@ -5133,7 +5148,7 @@ textarea::placeholder {
   align-items: center;
   gap: 8px;
   color: var(--green);
-  font-size: 0.84rem;
+  font-size: 0.95rem;
   font-weight: 650;
 }
 
@@ -5163,7 +5178,7 @@ textarea::placeholder {
   }
 
   .dash-bar-hour {
-    font-size: 0.5rem;
+    font-size: 0.72rem;
   }
 }
 
@@ -5199,11 +5214,11 @@ textarea::placeholder {
 }
 
 .settings-choice strong {
-  font-size: 0.92rem;
+  font-size: 1rem;
 }
 
 .settings-choice span {
-  font-size: 0.72rem;
+  font-size: 0.86rem;
   color: var(--muted);
 }
 
@@ -5234,7 +5249,7 @@ textarea::placeholder {
   gap: 8px;
   flex-wrap: wrap;
   margin-top: 16px;
-  font-size: 0.78rem;
+  font-size: 0.9rem;
   color: var(--ink-soft);
 }
 
@@ -5249,7 +5264,7 @@ textarea::placeholder {
   align-items: center;
   gap: 6px;
   margin-top: 8px;
-  font-size: 0.72rem;
+  font-size: 0.86rem;
   color: var(--muted);
 }
 
@@ -5264,11 +5279,11 @@ textarea::placeholder {
 }
 
 .bill-cash-closed h3 {
-  font-size: 0.86rem;
+  font-size: 0.95rem;
 }
 
 .bill-cash-closed p {
-  font-size: 0.78rem;
+  font-size: 0.9rem;
   color: var(--ink-soft);
 }
 
@@ -5415,18 +5430,18 @@ textarea::placeholder {
 }
 
 .cash-sale-time {
-  font-size: 0.76rem;
+  font-size: 0.9rem;
   color: var(--muted);
   font-variant-numeric: tabular-nums;
 }
 
 .cash-sale-methods {
-  font-size: 0.72rem;
+  font-size: 0.86rem;
   color: var(--ink-soft);
 }
 
 .cash-sale-tip {
-  font-size: 0.7rem;
+  font-size: 0.82rem;
   color: var(--green);
 }
 
@@ -5456,7 +5471,7 @@ textarea::placeholder {
   flex-direction: column;
   gap: 4px;
   padding-top: 8px;
-  font-size: 0.78rem;
+  font-size: 0.9rem;
 }
 
 .cash-sale-items li {
@@ -5487,8 +5502,12 @@ textarea::placeholder {
 }
 
 .bill-hint.is-change {
+  padding: 8px 11px;
+  border-radius: 8px;
+  background: var(--green-soft);
   color: var(--green);
-  font-weight: 650;
+  font-size: 1.05rem;
+  font-weight: 750;
 }
 
 /* ---------- Conexion (QR) y personal ---------- */
@@ -5515,7 +5534,7 @@ textarea::placeholder {
 
 .connection-qr span {
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.72rem;
+  font-size: 0.86rem;
   text-align: center;
   word-break: break-all;
 }
@@ -5537,12 +5556,12 @@ textarea::placeholder {
   flex-direction: column;
   gap: 4px;
   padding-left: 18px;
-  font-size: 0.8rem;
+  font-size: 0.92rem;
   color: var(--ink-soft);
 }
 
 .connection-hint {
-  font-size: 0.72rem;
+  font-size: 0.86rem;
   color: var(--muted);
 }
 
@@ -5570,7 +5589,7 @@ textarea::placeholder {
   gap: 6px;
   flex-wrap: wrap;
   margin: 8px 0 12px;
-  font-size: 0.72rem;
+  font-size: 0.86rem;
   color: var(--muted);
 }
 
@@ -5613,7 +5632,7 @@ textarea::placeholder {
   flex-direction: column;
   gap: 5px;
   flex: 1 1 240px;
-  font-size: 0.78rem;
+  font-size: 0.9rem;
   color: var(--ink-soft);
 }
 
@@ -5626,7 +5645,7 @@ textarea::placeholder {
   align-items: center;
   gap: 8px;
   margin-bottom: 12px;
-  font-size: 0.84rem;
+  font-size: 0.95rem;
   color: var(--ink-soft);
   cursor: pointer;
 }
@@ -5651,6 +5670,6 @@ textarea::placeholder {
 
 .printer-hint {
   margin: 0 0 10px;
-  font-size: 0.74rem;
+  font-size: 0.86rem;
   color: var(--muted);
 }

@@ -583,3 +583,17 @@ del local.
 - El CSS de impresión usa `@page` de 58 mm con margen 0 y oculta por completo (no solo
   invisibiliza) todo lo que no sea `.receipt-print-area`; así el papel no arrastra URL, fecha,
   título de la página ni menús cuando se imprime desde el navegador.
+
+## D-069 - Tipografía más grande para leer mejor
+
+- La base tipográfica pasa de 16px a 18px (`html { font-size: 112.5% }`). Todo el CSS usa `rem`
+  para textos, así que escala de forma pareja.
+- Los textos chicos de pantalla (etiquetas, chips, leyendas, contadores, estados, caja y menú)
+  suben a un piso de 13–16px; los controles de formulario usan `1rem` (18px) en vez de heredar
+  la letra chica de su etiqueta.
+- El vuelto del cobro se destaca: más grande (`1.05rem`), en negrita, verde y con fondo suave;
+  las etiquetas del cobro y de Caja también suben.
+- La impresión térmica ESC/POS y el PDF de 58 mm no cambian: siguen en `pt`/`mm` fijos.
+- En mobile los botones de acciones del pedido pasan a dos columnas y las tarjetas permiten
+  envolver sus etiquetas para que no se corten con la letra nueva.
+- Etiquetas configurables y alta de mesas quedan para más adelante.
