@@ -7,7 +7,9 @@ import { fileURLToPath } from 'node:url';
 export const repoRoot = fileURLToPath(new URL('../../../', import.meta.url));
 
 const envFile = path.join(repoRoot, '.env');
-if (existsSync(envFile)) {
+// En tests no se lee el .env del local real: cada test usa su base en memoria y el seed demo.
+const isTest = process.env.NODE_ENV === 'test' || Boolean(process.env.VITEST);
+if (!isTest && existsSync(envFile)) {
   loadEnvFile(envFile);
 }
 

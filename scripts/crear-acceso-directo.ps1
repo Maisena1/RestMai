@@ -9,7 +9,7 @@ $shell = New-Object -ComObject WScript.Shell
 $shortcut = $shell.CreateShortcut($shortcutPath)
 $shortcut.TargetPath = $target
 $shortcut.WorkingDirectory = $root
-$shortcut.WindowStyle = 7
+$shortcut.WindowStyle = 1
 $shortcut.Description = 'RestMai - sistema del local'
 $shortcut.IconLocation = "$env:SystemRoot\System32\shell32.dll,13"
 $shortcut.Save()

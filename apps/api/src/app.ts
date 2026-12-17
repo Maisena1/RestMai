@@ -21,6 +21,7 @@ import { printingRoutes } from './routes/printing.routes';
 import { stockRoutes } from './routes/stock.routes';
 import { staffRoutes } from './routes/staff.routes';
 import { systemRoutes } from './routes/system.routes';
+import { tablesRoutes } from './routes/tables.routes';
 import { usersRoutes } from './routes/users.routes';
 import { createSystemPrinterDriver, type PrinterDriver } from './printing/driver';
 import { RealtimeHub } from './realtime/hub';
@@ -124,6 +125,7 @@ export function buildApp({
   app.register(authRoutes(connection.db), { prefix: '/api/auth' });
   app.register(catalogRoutes(connection.db), { prefix: '/api' });
   app.register(ordersRoutes(connection.db, realtime), { prefix: '/api' });
+  app.register(tablesRoutes(connection.db, realtime), { prefix: '/api' });
   app.register(printingRoutes(connection.db, printerDriver), { prefix: '/api' });
   app.register(kitchenRoutes(connection.db, realtime), { prefix: '/api' });
   app.register(billingRoutes(connection.db, realtime), { prefix: '/api' });

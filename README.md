@@ -197,6 +197,12 @@ Formato de error uniforme: `{"error": {"code": "CODIGO", "message": "Texto para 
 | PATCH  | `/api/modifier-groups/:id`       | `catalog:write`  | Edita un grupo y reemplaza sus opciones.               |
 | DELETE | `/api/modifier-groups/:id`       | `catalog:write`  | Borra un grupo.                                        |
 | GET    | `/api/tables`                    | `orders:read`    | Salón: áreas y mesas con el pedido abierto.            |
+| POST   | `/api/areas`                     | `catalog:write`  | Crea un área del salón.                                |
+| PATCH  | `/api/areas/:id`                 | `catalog:write`  | Renombra o reordena un área.                           |
+| DELETE | `/api/areas/:id`                 | `catalog:write`  | Borra un área vacía.                                   |
+| POST   | `/api/tables`                    | `catalog:write`  | Crea una mesa en un área.                              |
+| PATCH  | `/api/tables/:id`                | `catalog:write`  | Edita nombre, cubiertos o área de una mesa.            |
+| DELETE | `/api/tables/:id`                | `catalog:write`  | Archiva una mesa libre (los pedidos se conservan).     |
 | GET    | `/api/orders/:id`                | `orders:read`    | Pedido con ítems, comandas y totales.                  |
 | POST   | `/api/orders`                    | `orders:write`   | Abre una mesa (un pedido por mesa).                    |
 | POST   | `/api/orders/:id/items`          | `orders:write`   | Agrega un ítem con modificadores y nota.               |
@@ -333,7 +339,9 @@ Requisitos: Windows 10/11, Node.js 22+ y la compu conectada a la misma red que l
    # opcional: Set-NetConnectionProfile -InterfaceAlias "Wi-Fi" -NetworkCategory Private
    ```
 4. Reservar una IP fija para la compu en el router (para que el QR no cambie).
-5. Uso diario: doble clic en **RestMai** → abre `http://localhost:3001`.
+5. Uso diario: doble clic en **RestMai** → abre `http://localhost:3001`. El lanzador verifica la
+   API por `127.0.0.1:3001/health` (más rápido que `localhost` en Windows) y, si algo falla, deja
+   la ventana visible con el mensaje.
 6. Celulares: en la app, **Configuración → Conexión**, escanear el QR y entrar con el usuario y PIN.
    La sección Personal permite al dueño agregar más mozos y cambiarles el PIN.
 

@@ -1,5 +1,7 @@
 import type {
   AddOrderItemInput,
+  AreaInput,
+  AreaUpdate,
   AreaWithTables,
   AuthUser,
   BillSummary,
@@ -36,6 +38,9 @@ import type {
   Station,
   StockMovement,
   StockMovementInput,
+  TableInput,
+  TableUpdate,
+  TableWithOrder,
   UpdateOrderItemInput,
   UpdateSettingsInput,
   UpdateStaffInput,
@@ -235,8 +240,20 @@ export const api = {
   menu: {
     list: () => request<MenuCategory[]>('/menu'),
   },
+  areas: {
+    create: (input: AreaInput) =>
+      request<AreaWithTables>('/areas', { method: 'POST', body: input }),
+    update: (id: string, input: AreaUpdate) =>
+      request<AreaWithTables>(`/areas/${id}`, { method: 'PATCH', body: input }),
+    remove: (id: string) => request<void>(`/areas/${id}`, { method: 'DELETE' }),
+  },
   tables: {
     list: () => request<AreaWithTables[]>('/tables'),
+    create: (input: TableInput) =>
+      request<TableWithOrder>('/tables', { method: 'POST', body: input }),
+    update: (id: string, input: TableUpdate) =>
+      request<TableWithOrder>(`/tables/${id}`, { method: 'PATCH', body: input }),
+    remove: (id: string) => request<void>(`/tables/${id}`, { method: 'DELETE' }),
   },
   orders: {
     get: (id: string) => request<Order>(`/orders/${id}`),

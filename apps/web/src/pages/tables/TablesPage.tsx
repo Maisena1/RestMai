@@ -1,11 +1,17 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { formatCents, type AreaWithTables, type TableWithOrder } from '@restmai/shared';
+import {
+  canManageCatalog,
+  formatCents,
+  type AreaWithTables,
+  type TableWithOrder,
+} from '@restmai/shared';
+import { useAuth } from '../../auth/useAuth';
 import { ApiError, api } from '../../lib/api';
 import { formatElapsed } from '../../lib/format';
 import { subscribeRealtime } from '../../lib/realtime';
 import { Modal } from '../../components/Modal';
-import { RefreshIcon, SearchIcon, XIcon } from '../../components/icons';
+import { RefreshIcon, SearchIcon, SlidersIcon, XIcon } from '../../components/icons';
 
 const STATUS_LABELS: Record<TableWithOrder['status'], string> = {
   free: 'Libre',
@@ -21,6 +27,8 @@ function timeBadge(table: TableWithOrder): string {
 
 export function TablesPage() {
   const navigate = useNavigate();
+  const { user } = useAuth();
+  const canManageRoom = user ? canManageCatalog(user.role) : false;
   const [areas, setAreas] = useState<AreaWithTables[]>([]);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [errorMessage, setErrorMessage] = useState('');
@@ -129,7 +137,7 @@ export function TablesPage() {
       <header className="page-head">
         <div>
           <p className="eyebrow">Salón · Fase 2</p>
-          <h1>El salón, de un vistazo.</h1>
+          <h1>El Salon Del Cafe</h1>
           <p className="page-lead">
             {status === 'ready'
               ? `${counts.free} mesas libres · ${counts.occupied} con pedido abierto`
@@ -140,6 +148,15 @@ export function TablesPage() {
           <span className="status-chip status-chip-live">
             <span className="status-dot" aria-hidden="true" /> En línea
           </span>
+          {canManageRoom && (
+            <button
+              type="button"
+              className="button-primary button-compact"
+              onClick={() => navigate('/admin?tab=salon')}
+            >
+              <SlidersIcon size={16} /> Administrar mesas
+            </button>
+          )}
           <button
             type="button"
             className="button-secondary button-compact"

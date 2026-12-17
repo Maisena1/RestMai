@@ -1853,6 +1853,70 @@ textarea::placeholder {
   flex: 0 0 auto;
 }
 
+.salon-admin-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.salon-admin-areas {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.salon-admin-area {
+  padding: 12px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+
+.salon-admin-area-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 12px;
+  flex-wrap: wrap;
+  padding-bottom: 8px;
+  border-bottom: 1px solid var(--line);
+}
+
+.salon-admin-area-head h3 {
+  font-family: var(--font-display);
+  font-size: 1.2rem;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.01em;
+}
+
+.salon-admin-area-head p {
+  margin-top: 2px;
+  font-size: 0.86rem;
+  color: var(--muted);
+}
+
+.salon-admin-area-head .row-actions {
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.salon-admin-area .admin-row {
+  padding: 11px 2px;
+}
+
+.salon-admin-area .admin-row:last-child {
+  padding-bottom: 0;
+}
+
+.salon-admin-area .empty-inline {
+  padding: 16px 4px 4px;
+  text-align: left;
+  font-size: 0.92rem;
+}
+
 .badge {
   display: inline-flex;
   align-items: center;

@@ -152,6 +152,7 @@ export const tables = sqliteTable(
     })
       .notNull()
       .default('free'),
+    archivedAt: text('archived_at'),
     createdAt: createdAt(),
     updatedAt: updatedAt(),
   },
@@ -159,7 +160,9 @@ export const tables = sqliteTable(
     index('tables_tenant_idx').on(table.tenantId),
     index('tables_location_idx').on(table.locationId),
     index('tables_area_idx').on(table.areaId),
-    uniqueIndex('tables_location_name_unique').on(table.locationId, table.name),
+    uniqueIndex('tables_location_name_unique')
+      .on(table.locationId, table.name)
+      .where(sql`${table.archivedAt} is null`),
   ],
 );
 

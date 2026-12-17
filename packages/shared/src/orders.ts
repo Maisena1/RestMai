@@ -132,8 +132,43 @@ export const mergeOrdersSchema = z.object({ sourceOrderId: z.uuid() });
 
 export const orderItemParamsSchema = z.object({ id: z.uuid(), itemId: z.uuid() });
 
+/* ------------------------------------------------------------------ */
+/* Salón: áreas y mesas                                                */
+/* ------------------------------------------------------------------ */
+
+const tableFieldsSchema = z.object({
+  name: z.string().trim().min(1, 'El nombre es obligatorio').max(40),
+  seats: z.number().int().min(1, 'La mesa necesita al menos un cubierto').max(50),
+  areaId: z.uuid(),
+});
+
+export const tableInputSchema = tableFieldsSchema.extend({
+  seats: tableFieldsSchema.shape.seats.default(4),
+});
+
+export const tableUpdateSchema = tableFieldsSchema.partial().refine((value) => {
+  return Object.keys(value).length > 0;
+}, 'Indicá al menos un campo para actualizar');
+
+const areaFieldsSchema = z.object({
+  name: z.string().trim().min(1, 'El nombre es obligatorio').max(40),
+  sortOrder: z.number().int().min(0).max(100_000),
+});
+
+export const areaInputSchema = areaFieldsSchema.extend({
+  sortOrder: areaFieldsSchema.shape.sortOrder.default(0),
+});
+
+export const areaUpdateSchema = areaFieldsSchema.partial().refine((value) => {
+  return Object.keys(value).length > 0;
+}, 'Indicá al menos un campo para actualizar');
+
 export type OpenOrderInput = z.infer<typeof openOrderSchema>;
 export type AddOrderItemInput = z.infer<typeof addOrderItemSchema>;
 export type UpdateOrderItemInput = z.infer<typeof updateOrderItemSchema>;
 export type MoveOrderInput = z.infer<typeof moveOrderSchema>;
 export type MergeOrdersInput = z.infer<typeof mergeOrdersSchema>;
+export type TableInput = z.infer<typeof tableInputSchema>;
+export type TableUpdate = z.infer<typeof tableUpdateSchema>;
+export type AreaInput = z.infer<typeof areaInputSchema>;
+export type AreaUpdate = z.infer<typeof areaUpdateSchema>;

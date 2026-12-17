@@ -596,4 +596,37 @@ del local.
 - La impresión térmica ESC/POS y el PDF de 58 mm no cambian: siguen en `pt`/`mm` fijos.
 - En mobile los botones de acciones del pedido pasan a dos columnas y las tarjetas permiten
   envolver sus etiquetas para que no se corten con la letra nueva.
-- Etiquetas configurables y alta de mesas quedan para más adelante.
+- Etiquetas configurables y alta de mesas quedan para más adelante (el alta de mesas se resolvió
+  en D-070).
+
+## D-070 - CRUD de mesas y áreas del salón
+
+- La administración del salón vive en **Administración → Salón** (dueño y encargado, permiso
+  `catalog:write`); el mozo, la caja y la cocina no ven esas acciones.
+- Se pueden crear, renombrar y ordenar áreas (`POST/PATCH/DELETE /api/areas`) y crear, editar,
+  mover de área y eliminar mesas (`POST/PATCH/DELETE /api/tables`). El listado sigue siendo
+  `GET /api/tables`.
+- Las mesas se eliminan con **baja lógica** (`tables.archived_at`, migración `0009`): no se puede
+  borrar una mesa con pedido abierto (`409 TABLE_OCCUPIED`) y los pedidos históricos conservan la
+  referencia a la mesa. El nombre único por local pasa a ser un índice parcial sobre mesas activas,
+  así se puede reutilizar el nombre de una mesa eliminada.
+- Un área con mesas (activas o históricas) no se borra (`409 AREA_NOT_EMPTY`); las áreas vacías sí.
+  Las mesas archivadas dejan de aparecer en el salón y no se pueden abrir ni usar como destino de
+  una mudanza (`404 TABLE_NOT_FOUND`).
+- Validaciones: nombre obligatorio (máx. 40), único por local sin distinguir mayúsculas; cubiertos
+  enteros de 1 a 50; el área debe existir en el local (`400 INVALID_AREA`).
+- Los errores de nombre repetido son `409 AREA_NAME_TAKEN` y `409 TABLE_NAME_TAKEN`. Los cambios
+  avisan por WebSocket `tables.updated` para refrescar el salón en los demás dispositivos.
+
+## D-071 - Acceso directo: chequeo de salud por 127.0.0.1
+
+- El acceso directo **RestMai** apunta a `scripts\start-restmai.cmd`; el script levanta la API
+  minimizada y abre `http://localhost:3001`.
+- En esta PC `Invoke-WebRequest http://localhost:3001/health` con `TimeoutSec 2` daba timeout
+  (más de 2 segundos resolviendo `localhost`), mientras que `http://127.0.0.1:3001/health`
+  responde en milisegundos. El script agotaba los reintentos y quedaba en `pause` dentro de una
+  ventana minimizada, sin abrir el navegador.
+- Los chequeos de salud del lanzador usan `http://127.0.0.1:3001/health`. El navegador sigue
+  abriendo `http://localhost:3001` para no cambiar el origen de la PWA instalada.
+- El acceso directo ahora se crea con ventana normal (`WindowStyle = 1`) para que, si algo falla,
+  el mensaje y el `pause` se vean; la API sigue arrancando en su ventana minimizada "RestMai API".

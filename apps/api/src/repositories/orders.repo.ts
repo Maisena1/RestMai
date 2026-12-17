@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, ne, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, isNull, ne, sql } from 'drizzle-orm';
 import {
   createId,
   type AddOrderItemInput,
@@ -157,7 +157,7 @@ export function listAreasWithTables(db: AppDatabase, tenantId: string): AreaWith
   const tableRows = db
     .select()
     .from(tables)
-    .where(eq(tables.tenantId, tenantId))
+    .where(and(eq(tables.tenantId, tenantId), isNull(tables.archivedAt)))
     .orderBy(asc(tables.name))
     .all();
 
@@ -334,7 +334,9 @@ export function openTableOrder(
   const table = db
     .select()
     .from(tables)
-    .where(and(eq(tables.id, input.tableId), eq(tables.tenantId, tenantId)))
+    .where(
+      and(eq(tables.id, input.tableId), eq(tables.tenantId, tenantId), isNull(tables.archivedAt)),
+    )
     .get();
 
   if (!table) throw new HttpError(404, 'TABLE_NOT_FOUND', 'La mesa no existe');
@@ -643,7 +645,9 @@ export function moveOrder(
   const target = db
     .select()
     .from(tables)
-    .where(and(eq(tables.id, input.tableId), eq(tables.tenantId, tenantId)))
+    .where(
+      and(eq(tables.id, input.tableId), eq(tables.tenantId, tenantId), isNull(tables.archivedAt)),
+    )
     .get();
   if (!target) throw new HttpError(404, 'TABLE_NOT_FOUND', 'La mesa destino no existe');
   if (hasOpenOrder(db, tenantId, target.id)) {

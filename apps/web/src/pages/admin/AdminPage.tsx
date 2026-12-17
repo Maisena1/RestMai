@@ -1,15 +1,24 @@
 import { useCallback, useEffect, useState } from 'react';
-import { formatCents, type Category, type ModifierGroup, type Product } from '@restmai/shared';
+import { useSearchParams } from 'react-router-dom';
+import {
+  formatCents,
+  type AreaWithTables,
+  type Category,
+  type ModifierGroup,
+  type Product,
+} from '@restmai/shared';
 import { ApiError, api } from '../../lib/api';
 import { AlertIcon, RefreshIcon, SlidersIcon } from '../../components/icons';
 import { CategoriesTab } from './CategoriesTab';
 import { ModifierGroupsTab } from './ModifierGroupsTab';
 import { ProductsTab } from './ProductsTab';
+import { TablesAdminTab } from './TablesAdminTab';
 
 export interface CatalogData {
   categories: Category[];
   products: Product[];
   groups: ModifierGroup[];
+  areas: AreaWithTables[];
 }
 
 export interface AdminNotification {
@@ -19,24 +28,31 @@ export interface AdminNotification {
 
 export type Notify = (notification: AdminNotification) => void;
 
-type TabId = 'products' | 'categories' | 'groups';
+type TabId = 'products' | 'categories' | 'groups' | 'salon';
+
+const ADMIN_TABS: readonly TabId[] = ['products', 'categories', 'groups', 'salon'];
 
 export function AdminPage() {
+  const [searchParams] = useSearchParams();
+  const initialTab = searchParams.get('tab');
   const [data, setData] = useState<CatalogData | null>(null);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [errorMessage, setErrorMessage] = useState('');
-  const [tab, setTab] = useState<TabId>('products');
+  const [tab, setTab] = useState<TabId>(() =>
+    initialTab && ADMIN_TABS.includes(initialTab as TabId) ? (initialTab as TabId) : 'products',
+  );
   const [notification, setNotification] = useState<AdminNotification | null>(null);
 
   const load = useCallback(async (showSpinner: boolean) => {
     if (showSpinner) setStatus('loading');
     try {
-      const [categories, products, groups] = await Promise.all([
+      const [categories, products, groups, areas] = await Promise.all([
         api.categories.list(),
         api.products.list(),
         api.modifierGroups.list(),
+        api.tables.list(),
       ]);
-      setData({ categories, products, groups });
+      setData({ categories, products, groups, areas });
       setStatus('ready');
     } catch (error) {
       setErrorMessage(
@@ -65,17 +81,22 @@ export function AdminPage() {
     { id: 'products', label: 'Productos', count: data?.products.length ?? 0 },
     { id: 'categories', label: 'Categorías', count: data?.categories.length ?? 0 },
     { id: 'groups', label: 'Modificadores', count: data?.groups.length ?? 0 },
+    {
+      id: 'salon',
+      label: 'Salón',
+      count: data?.areas.reduce((total, area) => total + area.tables.length, 0) ?? 0,
+    },
   ];
 
   return (
     <div className="page admin-page">
       <header className="page-head">
         <div>
-          <p className="eyebrow">Administración · Catálogo</p>
-          <h1>Tu carta, como la querés.</h1>
+          <p className="eyebrow">Administración</p>
+          <h1>Tu local, como lo querés.</h1>
           <p className="page-lead">
-            Creá categorías, productos y opciones. Todo lo que guardes aparece al instante en el
-            menú del mozo.
+            Creá categorías, productos y opciones, y organizá las áreas y mesas del salón. Todo lo
+            que guardes aparece al instante en el menú y en el salón del mozo.
           </p>
         </div>
         <div className="head-badges">
@@ -156,6 +177,9 @@ export function AdminPage() {
               onChanged={refresh}
               onNotify={notify}
             />
+          )}
+          {tab === 'salon' && (
+            <TablesAdminTab areas={data.areas} onChanged={refresh} onNotify={notify} />
           )}
           <p className="admin-footnote">
             Los precios se guardan en centavos: {formatCents(1590000)} se muestra como $ 15.900,00.
