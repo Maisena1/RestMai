@@ -11,6 +11,7 @@ import { HttpError } from '../lib/errors';
 import { parseIdParam, parseWith } from '../lib/validation';
 import {
   closeCashSession,
+  deleteSale,
   getBill,
   getOpenCashSession,
   listCashSessions,
@@ -32,6 +33,7 @@ export function billingRoutes(db: AppDatabase, hub: RealtimeHub) {
     const canWritePayments = requirePermission('payments:write');
     const canReadCash = requirePermission('cash:read');
     const canWriteCash = requirePermission('cash:write');
+    const canDeleteSales = requirePermission('sales:delete');
 
     /** La caja siempre trabaja sobre el local del usuario logueado. */
     function locationId(user: { locationId: string | null }): string {
@@ -72,6 +74,15 @@ export function billingRoutes(db: AppDatabase, hub: RealtimeHub) {
         return bill;
       },
     );
+
+    app.delete('/orders/:id', { preHandler: canDeleteSales }, async (request, reply) => {
+      const id = parseIdParam(request.params);
+      deleteSale(db, request.user.tenantId, id);
+      broadcastOrderUpdated(hub, request.user.tenantId, id);
+      broadcastKitchenUpdated(hub, request.user.tenantId);
+      broadcastCashUpdated(hub, request.user.tenantId);
+      return reply.code(204).send();
+    });
 
     /* ----------------------------- Caja ---------------------------- */
 

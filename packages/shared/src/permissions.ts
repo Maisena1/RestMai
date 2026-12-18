@@ -14,6 +14,7 @@ export type Permission =
   | 'kitchen:write'
   | 'payments:read'
   | 'payments:write'
+  | 'sales:delete'
   | 'cash:read'
   | 'cash:write'
   | 'stock:read'
@@ -35,6 +36,7 @@ const ROLE_PERMISSIONS: Record<UserRole, readonly Permission[]> = {
     'kitchen:write',
     'payments:read',
     'payments:write',
+    'sales:delete',
     'cash:read',
     'cash:write',
     'stock:read',
@@ -53,6 +55,7 @@ const ROLE_PERMISSIONS: Record<UserRole, readonly Permission[]> = {
     'kitchen:write',
     'payments:read',
     'payments:write',
+    'sales:delete',
     'cash:read',
     'cash:write',
     'stock:read',
@@ -107,6 +110,11 @@ export function canViewKitchen(role: UserRole): boolean {
 /** Cobrar y registrar pagos. */
 export function canCollectPayments(role: UserRole): boolean {
   return hasPermission(role, 'payments:write');
+}
+
+/** Borrar ventas definitivamente (solo dueño y encargado). */
+export function canDeleteSales(role: UserRole): boolean {
+  return hasPermission(role, 'sales:delete');
 }
 
 /** Abrir y cerrar la caja. */

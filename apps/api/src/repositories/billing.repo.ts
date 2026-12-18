@@ -20,12 +20,16 @@ import {
   orders,
   payments,
   tables,
+  tickets,
   users,
 } from '../db/schema';
 import { HttpError } from '../lib/errors';
 import { applySaleStock, reverseSaleStock } from './stock.repo';
 
 const now = (): string => new Date().toISOString();
+
+/** El mismo tipo que recibe el callback de `db.transaction`. */
+type Tx = Parameters<Parameters<AppDatabase['transaction']>[0]>[0];
 
 /* ------------------------------------------------------------------ */
 /* Cuenta de una mesa                                                 */
@@ -273,6 +277,107 @@ export function removePayment(
   });
 
   return getBill(db, tenantId, orderId);
+}
+
+/** Recalcula el arqueo guardado de un turno cerrado tras borrar ventas. */
+function recalculateClosedSession(tx: Tx, tenantId: string, sessionId: string): void {
+  const session = tx
+    .select()
+    .from(cashSessions)
+    .where(and(eq(cashSessions.id, sessionId), eq(cashSessions.tenantId, tenantId)))
+    .get();
+  if (!session || session.status !== 'closed' || session.countedCents === null) return;
+
+  const rows = tx
+    .select({
+      method: payments.method,
+      amountCents: sql<number>`coalesce(sum(${payments.amountCents}), 0)`,
+      tipCents: sql<number>`coalesce(sum(${payments.tipCents}), 0)`,
+    })
+    .from(payments)
+    .where(and(eq(payments.tenantId, tenantId), eq(payments.cashSessionId, sessionId)))
+    .groupBy(payments.method)
+    .all();
+
+  const cashRow = rows.find((row) => row.method === 'cash');
+  const cashSalesCents = Number(cashRow?.amountCents ?? 0);
+  const cashTipsCents = Number(cashRow?.tipCents ?? 0);
+  const expectedCents = session.openingCents + cashSalesCents + cashTipsCents;
+  const differenceCents = session.countedCents - expectedCents;
+
+  tx.update(cashSessions)
+    .set({ expectedCents, differenceCents, updatedAt: now() })
+    .where(eq(cashSessions.id, sessionId))
+    .run();
+}
+
+/**
+ * Borra definitivamente una venta cobrada: pedido, ítems, comandas y pagos.
+ * Devuelve el stock consumido y recalcula los turnos cerrados afectados.
+ */
+export function deleteSale(db: AppDatabase, tenantId: string, orderId: string): void {
+  const order = db
+    .select()
+    .from(orders)
+    .where(and(eq(orders.id, orderId), eq(orders.tenantId, tenantId)))
+    .get();
+  if (!order) throw new HttpError(404, 'ORDER_NOT_FOUND', 'El pedido no existe');
+  if (order.status !== 'closed') {
+    throw new HttpError(
+      409,
+      'ORDER_NOT_PAID',
+      'Solo se puede borrar una venta cobrada; si la mesa está abierta, deshacé los pagos o cancelá el pedido',
+    );
+  }
+
+  const salePayments = db
+    .select({ id: payments.id, cashSessionId: payments.cashSessionId })
+    .from(payments)
+    .where(and(eq(payments.tenantId, tenantId), eq(payments.orderId, orderId)))
+    .all();
+  if (salePayments.length === 0) {
+    throw new HttpError(409, 'ORDER_NOT_PAID', 'El pedido no tiene pagos registrados');
+  }
+
+  const sessionIds = [...new Set(salePayments.map((payment) => payment.cashSessionId))];
+
+  db.transaction((tx) => {
+    reverseSaleStock(tx, tenantId, orderId);
+
+    tx.delete(payments)
+      .where(and(eq(payments.tenantId, tenantId), eq(payments.orderId, orderId)))
+      .run();
+
+    const itemIds = tx
+      .select({ id: orderItems.id })
+      .from(orderItems)
+      .where(and(eq(orderItems.tenantId, tenantId), eq(orderItems.orderId, orderId)))
+      .all()
+      .map((item) => item.id);
+    if (itemIds.length > 0) {
+      tx.delete(orderItemModifiers)
+        .where(
+          and(
+            eq(orderItemModifiers.tenantId, tenantId),
+            inArray(orderItemModifiers.orderItemId, itemIds),
+          ),
+        )
+        .run();
+    }
+    tx.delete(orderItems)
+      .where(and(eq(orderItems.tenantId, tenantId), eq(orderItems.orderId, orderId)))
+      .run();
+    tx.delete(tickets)
+      .where(and(eq(tickets.tenantId, tenantId), eq(tickets.orderId, orderId)))
+      .run();
+    tx.delete(orders)
+      .where(and(eq(orders.id, orderId), eq(orders.tenantId, tenantId)))
+      .run();
+
+    for (const sessionId of sessionIds) {
+      recalculateClosedSession(tx, tenantId, sessionId);
+    }
+  });
 }
 
 /* ------------------------------------------------------------------ */

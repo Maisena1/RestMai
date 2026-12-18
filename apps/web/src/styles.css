@@ -3461,6 +3461,16 @@ textarea::placeholder {
   background: var(--red-soft);
 }
 
+.button-small.is-danger {
+  border-color: rgba(180, 35, 24, 0.3);
+  color: var(--red);
+}
+
+.button-small.is-danger:hover:not(:disabled) {
+  border-color: var(--red);
+  background: var(--red-soft);
+}
+
 .button-primary.is-danger {
   background: var(--red);
   box-shadow: 0 14px 26px -18px rgba(180, 35, 24, 0.9);
@@ -5559,6 +5569,13 @@ textarea::placeholder {
 
 .cash-sale-detail .button-small {
   align-self: flex-start;
+}
+
+.cash-sale-actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
 }
 
 .order-item.is-served {

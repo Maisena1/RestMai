@@ -292,6 +292,7 @@ export const api = {
       }),
     removePayment: (orderId: string, paymentId: string) =>
       request<BillSummary>(`/orders/${orderId}/payments/${paymentId}`, { method: 'DELETE' }),
+    removeSale: (orderId: string) => request<void>(`/orders/${orderId}`, { method: 'DELETE' }),
     print: (orderId: string) =>
       request<PrintResult>(`/orders/${orderId}/print`, {
         method: 'POST',

@@ -630,3 +630,17 @@ del local.
   abriendo `http://localhost:3001` para no cambiar el origen de la PWA instalada.
 - El acceso directo ahora se crea con ventana normal (`WindowStyle = 1`) para que, si algo falla,
   el mensaje y el `pause` se vean; la API sigue arrancando en su ventana minimizada "RestMai API".
+
+## D-072 - Borrar ventas definitivamente
+
+- En **Caja → Ventas del turno**, dueño y encargado (`sales:delete`) pueden borrar una venta
+  cobrada desde el detalle de la venta, con confirmación. Mozo y caja no ven esa acción.
+- El borrado es definitivo: se eliminan el pedido, sus ítems, modificadores, comandas y pagos.
+  La venta desaparece de Caja, del historial y del Dashboard, y no se puede recuperar.
+- Solo se borran ventas cobradas (`orders.status = closed`). Si la mesa está abierta hay que
+  deshacer el pago o cancelar el pedido (`409 ORDER_NOT_PAID`).
+- La operación devuelve el stock consumido (movimientos `sale` del pedido) y recalcula los turnos
+  de caja cerrados que tenían pagos de esa venta: `expectedCents` con los pagos restantes y
+  `differenceCents = countedCents - expectedCents`. Los turnos abiertos se calculan solos.
+- `DELETE /api/orders/:id` responde `204` y emite `order.updated`, `tables.updated`,
+  `kitchen.updated` y `cash.updated`.

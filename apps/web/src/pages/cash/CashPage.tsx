@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import {
+  canDeleteSales,
   canManageCash,
   formatCents,
   PAYMENT_METHOD_LABELS,
@@ -13,7 +14,7 @@ import { useAuth } from '../../auth/useAuth';
 import { formatTime } from '../../lib/format';
 import { useLocationSettings } from '../../location/useLocationSettings';
 import { subscribeRealtime } from '../../lib/realtime';
-import { AlertIcon, CheckIcon, RefreshIcon } from '../../components/icons';
+import { AlertIcon, CheckIcon, RefreshIcon, TrashIcon } from '../../components/icons';
 import { Modal } from '../../components/Modal';
 import { Receipt } from '../../components/Receipt';
 
@@ -64,6 +65,7 @@ export function CashPage() {
   const { settings } = useLocationSettings();
   const printerName = settings?.printerName ?? null;
   const canManage = Boolean(user && canManageCash(user.role));
+  const canDelete = Boolean(user && canDeleteSales(user.role));
   const [current, setCurrent] = useState<CashSessionSummary | null>(null);
   const [sessions, setSessions] = useState<CashSessionSummary[]>([]);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
@@ -79,6 +81,9 @@ export function CashPage() {
   const [expandedSale, setExpandedSale] = useState<string | null>(null);
   const [bills, setBills] = useState<Record<string, BillSummary>>({});
   const [loadingBill, setLoadingBill] = useState<string | null>(null);
+  const [saleToDelete, setSaleToDelete] = useState<CashSessionSale | null>(null);
+  const [deletingSale, setDeletingSale] = useState(false);
+  const [salesVersion, setSalesVersion] = useState(0);
   const [receiptBill, setReceiptBill] = useState<BillSummary | null>(null);
   const [printingReceipt, setPrintingReceipt] = useState(false);
   const [printNotice, setPrintNotice] = useState<{
@@ -111,6 +116,7 @@ export function CashPage() {
       timer = window.setTimeout(() => {
         timer = null;
         void load(false);
+        setSalesVersion((version) => version + 1);
       }, 200);
     });
     return () => {
@@ -199,7 +205,7 @@ export function CashPage() {
     return () => {
       active = false;
     };
-  }, [salesSessionId]);
+  }, [salesSessionId, salesVersion]);
 
   async function toggleSale(sale: CashSessionSale) {
     if (expandedSale === sale.orderId) {
@@ -253,6 +259,34 @@ export function CashPage() {
       });
     } finally {
       setPrintingReceipt(false);
+    }
+  }
+
+  async function confirmDeleteSale() {
+    if (!saleToDelete) return;
+    const sale = saleToDelete;
+    setDeletingSale(true);
+    try {
+      await api.orders.removeSale(sale.orderId);
+      setSaleToDelete(null);
+      setExpandedSale((currentId) => (currentId === sale.orderId ? null : currentId));
+      setBills((prev) => {
+        const next = { ...prev };
+        delete next[sale.orderId];
+        return next;
+      });
+      setReceiptBill((currentBill) => (currentBill?.orderId === sale.orderId ? null : currentBill));
+      setNotice({ kind: 'success', text: 'Venta borrada.' });
+      setSalesVersion((version) => version + 1);
+      await load(false);
+    } catch (error) {
+      setSaleToDelete(null);
+      setNotice({
+        kind: 'error',
+        text: error instanceof ApiError ? error.message : 'No pudimos borrar la venta.',
+      });
+    } finally {
+      setDeletingSale(false);
     }
   }
 
@@ -394,13 +428,24 @@ export function CashPage() {
                               ))}
                             </ul>
 
-                            <button
-                              type="button"
-                              className="button-small"
-                              onClick={() => void reprint(sale)}
-                            >
-                              Reimprimir comprobante
-                            </button>
+                            <div className="cash-sale-actions">
+                              <button
+                                type="button"
+                                className="button-small"
+                                onClick={() => void reprint(sale)}
+                              >
+                                Reimprimir comprobante
+                              </button>
+                              {canDelete && sale.orderStatus === 'closed' && (
+                                <button
+                                  type="button"
+                                  className="button-small is-danger"
+                                  onClick={() => setSaleToDelete(sale)}
+                                >
+                                  <TrashIcon size={15} /> Borrar venta
+                                </button>
+                              )}
+                            </div>
                           </div>
                         )}
                       </li>
@@ -607,6 +652,46 @@ export function CashPage() {
             )}
           </section>
         </>
+      )}
+
+      {saleToDelete && (
+        <Modal
+          title="Borrar venta"
+          subtitle={`${saleToDelete.tableName} · ${formatCents(saleToDelete.paidCents)}`}
+          onClose={() => {
+            if (!deletingSale) setSaleToDelete(null);
+          }}
+          footer={
+            <>
+              <button
+                type="button"
+                className="button-secondary"
+                disabled={deletingSale}
+                onClick={() => setSaleToDelete(null)}
+              >
+                Cancelar
+              </button>
+              <button
+                type="button"
+                className="button-primary is-danger"
+                disabled={deletingSale}
+                onClick={() => void confirmDeleteSale()}
+              >
+                {deletingSale ? 'Borrando…' : 'Borrar venta'}
+              </button>
+            </>
+          }
+        >
+          <p>
+            Se va a borrar <strong>definitivamente</strong> la venta de{' '}
+            <strong>{saleToDelete.tableName}</strong> por{' '}
+            <strong>{formatCents(saleToDelete.paidCents)}</strong>.
+          </p>
+          <p className="muted">
+            Desaparece de la caja, del historial y del dashboard, se devuelve el stock consumido y
+            se recalcula el arqueo del turno si ya estaba cerrado. No se puede deshacer.
+          </p>
+        </Modal>
       )}
 
       {receiptBill && (
