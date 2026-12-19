@@ -58,15 +58,6 @@ afterAll(async () => {
 
 describe('flujo crítico de punta a punta', () => {
   it('toma un pedido, lo prepara, lo cobra en dos medios y cierra la caja', async () => {
-    /* ------------------------------ Caja ----------------------------- */
-    const openCash = await context.app.inject({
-      method: 'POST',
-      url: '/api/cash/open',
-      headers: bearer(waiterToken),
-      payload: { openingCents: 10000 },
-    });
-    expect(openCash.statusCode).toBe(201);
-
     /* ---------------------------- Pedido ---------------------------- */
     const open = await context.app.inject({
       method: 'POST',
@@ -168,12 +159,13 @@ describe('flujo crítico de punta a punta', () => {
       method: 'POST',
       url: '/api/cash/close',
       headers: bearer(cashierToken),
-      payload: { countedCents: 10000 + 5000 + 500 },
+      payload: { countedCents: 5000 + 500 },
     });
     expect(close.statusCode).toBe(200);
     expect(close.json() as CashSessionSummary).toMatchObject({
-      expectedCashCents: 15500,
-      countedCents: 15500,
+      openingCents: 0,
+      expectedCashCents: 5500,
+      countedCents: 5500,
       differenceCents: 0,
     });
 

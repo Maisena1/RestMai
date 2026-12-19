@@ -89,13 +89,7 @@ describe('confirmar pedido', () => {
     expect(secondRound.statusCode).toBe(200);
     expect((secondRound.json() as Order).items).toHaveLength(2);
 
-    // Cobrar la mesa la cierra igual que en modo Completo.
-    await context.app.inject({
-      method: 'POST',
-      url: '/api/cash/open',
-      headers: bearer(cashierToken),
-      payload: { openingCents: 0 },
-    });
+    // Cobrar la mesa la cierra igual que en modo Completo y abre la caja sola.
     const bill = await context.app.inject({
       method: 'GET',
       url: `/api/orders/${orderId}/bill`,

@@ -215,14 +215,6 @@ describe('rutas de impresión', () => {
     });
     expect(bill.statusCode).toBe(200);
     totalCents = (bill.json() as BillSummary).totalCents;
-
-    const cash = await context.app.inject({
-      method: 'POST',
-      url: '/api/cash/open',
-      headers: bearer(waiterToken),
-      payload: { openingCents: 500000 },
-    });
-    expect(cash.statusCode).toBe(201);
   });
 
   afterAll(async () => {

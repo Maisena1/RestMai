@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   canDeleteSales,
   canManageCash,
@@ -27,22 +27,31 @@ function parsePesos(value: string): number | null {
   }
 }
 
+/** Fecha y hora local del turno: "19/12 21:35". */
+function formatSessionDate(iso: string): string {
+  return new Intl.DateTimeFormat('es-AR', {
+    day: '2-digit',
+    month: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+  }).format(new Date(iso));
+}
+
 function SessionSummary({ session }: { session: CashSessionSummary }) {
   return (
     <div className="cash-grid">
       <div className="cash-card">
         <span className="bill-label">Apertura</span>
-        <strong>{formatCents(session.openingCents)}</strong>
+        <strong>{formatTime(session.openedAt)}</strong>
         <span className="cash-card-sub">
-          {formatTime(session.openedAt)}
-          {session.openedByName ? ` · ${session.openedByName}` : ''}
+          {session.openedByName ? `Abrió ${session.openedByName}` : 'Sin usuario registrado'}
         </span>
       </div>
       <div className="cash-card">
         <span className="bill-label">Efectivo esperado</span>
         <strong>{formatCents(session.expectedCashCents)}</strong>
         <span className="cash-card-sub">
-          Apertura + efectivo {formatCents(session.cashSalesCents)} + propinas{' '}
+          Efectivo {formatCents(session.cashSalesCents)} + propinas{' '}
           {formatCents(session.cashTipsCents)}
         </span>
       </div>
@@ -70,7 +79,6 @@ export function CashPage() {
   const [sessions, setSessions] = useState<CashSessionSummary[]>([]);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
   const [errorMessage, setErrorMessage] = useState('');
-  const [opening, setOpening] = useState('');
   const [counted, setCounted] = useState('');
   const [notes, setNotes] = useState('');
   const [busy, setBusy] = useState(false);
@@ -90,6 +98,7 @@ export function CashPage() {
     kind: 'success' | 'error';
     text: string;
   } | null>(null);
+  const salesPanelRef = useRef<HTMLElement | null>(null);
 
   const load = useCallback(async (showSpinner: boolean) => {
     if (showSpinner) setStatus('loading');
@@ -131,31 +140,6 @@ export function CashPage() {
     return () => window.clearTimeout(timeout);
   }, [notice]);
 
-  async function openCash() {
-    const cents = parsePesos(opening);
-    if (cents === null || cents < 0) {
-      setNotice({ kind: 'error', text: 'Ingresá el fondo inicial en pesos.' });
-      return;
-    }
-    setBusy(true);
-    try {
-      const session = await api.cash.open(cents);
-      setCurrent(session);
-      setOpening('');
-      setClosedResult(null);
-      setSalesSessionId(session.id);
-      setNotice({ kind: 'success', text: 'Caja abierta.' });
-      await load(false);
-    } catch (error) {
-      setNotice({
-        kind: 'error',
-        text: error instanceof ApiError ? error.message : 'No pudimos abrir la caja.',
-      });
-    } finally {
-      setBusy(false);
-    }
-  }
-
   async function closeCash() {
     const cents = parsePesos(counted);
     if (cents === null || cents < 0) {
@@ -183,8 +167,27 @@ export function CashPage() {
 
   // El turno abierto (o el último cerrado) es el que se muestra por defecto.
   useEffect(() => {
-    if (current && !salesSessionId) setSalesSessionId(current.id);
-  }, [current, salesSessionId]);
+    if (salesSessionId) return;
+    if (current) {
+      setSalesSessionId(current.id);
+    } else if (sessions.length > 0) {
+      setSalesSessionId(sessions[0]!.id);
+    }
+  }, [current, salesSessionId, sessions]);
+
+  function showSessionSales(sessionId: string) {
+    setSalesSessionId(sessionId);
+    window.requestAnimationFrame(() => {
+      salesPanelRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
+  }
+
+  const selectedSession =
+    salesSessionId === null
+      ? null
+      : salesSessionId === current?.id
+        ? current
+        : (sessions.find((session) => session.id === salesSessionId) ?? null);
 
   useEffect(() => {
     if (!salesSessionId) {
@@ -297,10 +300,11 @@ export function CashPage() {
       <header className="page-head">
         <div>
           <p className="eyebrow">Caja y cobros · Fase 4</p>
-          <h1>{current ? 'Caja abierta.' : 'Abrí la caja para empezar.'}</h1>
+          <h1>{current ? 'Caja abierta.' : 'No hay un turno abierto.'}</h1>
           <p className="page-lead">
-            El efectivo esperado se calcula con el fondo inicial más las ventas y propinas en
-            efectivo del turno. Al cerrar se compara con el arqueo.
+            {current
+              ? 'El efectivo esperado suma las ventas y propinas en efectivo del turno. Al cerrar se compara con el arqueo.'
+              : 'La caja se abre automáticamente con el primer cobro. Podés consultar las ventas de los últimos turnos.'}
           </p>
         </div>
         <div className="head-badges">
@@ -347,113 +351,161 @@ export function CashPage() {
 
       {status === 'ready' && (
         <>
-          {current ? (
-            <>
-              <SessionSummary session={current} />
+          {current && <SessionSummary session={current} />}
 
-              <section className="panel cash-sales">
-                <div className="section-head">
-                  <h2>Ventas del turno</h2>
-                  <span className="section-count">{sales?.length ?? 0}</span>
+          {!current && difference !== null && closedResult && (
+            <section className={`panel cash-difference ${difference === 0 ? 'is-even' : 'is-off'}`}>
+              <h2>Arqueo del turno cerrado</h2>
+              <div className="cash-difference-row">
+                <div>
+                  <span className="bill-label">Esperado</span>
+                  <strong>{formatCents(closedResult.expectedCashCents)}</strong>
                 </div>
-                {sales === null ? (
-                  <div className="admin-loading">
-                    <span className="spinner" />
-                  </div>
-                ) : sales.length === 0 ? (
-                  <p className="muted">Todavía no hay ventas en este turno.</p>
-                ) : (
-                  <ul className="cash-sale-list">
-                    {sales.map((sale) => (
-                      <li
-                        key={sale.orderId}
-                        className={expandedSale === sale.orderId ? 'is-open' : ''}
+                <div>
+                  <span className="bill-label">Contado</span>
+                  <strong>{formatCents(closedResult.countedCents ?? 0)}</strong>
+                </div>
+                <div>
+                  <span className="bill-label">Diferencia</span>
+                  <strong>{formatCents(difference)}</strong>
+                </div>
+              </div>
+              <p>
+                {difference === 0
+                  ? 'La caja cerró justa: el arqueo coincide con lo esperado.'
+                  : difference > 0
+                    ? `Sobran ${formatCents(difference)} en la caja.`
+                    : `Faltan ${formatCents(Math.abs(difference))} en la caja.`}
+              </p>
+            </section>
+          )}
+
+          {salesSessionId && (
+            <section className="panel cash-sales" ref={salesPanelRef}>
+              <div className="section-head">
+                <h2>Ventas del turno</h2>
+                <span className="section-count">{sales?.length ?? 0}</span>
+              </div>
+              {selectedSession && (
+                <div className="cash-sales-context">
+                  <p className="muted">
+                    {selectedSession.status === 'open' ? 'Turno abierto' : 'Turno cerrado'} ·{' '}
+                    {formatSessionDate(selectedSession.openedAt)}
+                    {selectedSession.openedByName
+                      ? ` · Abrió ${selectedSession.openedByName}`
+                      : ''}{' '}
+                    · Ventas {formatCents(selectedSession.totalSalesCents)}
+                  </p>
+                  {current && selectedSession.id !== current.id && (
+                    <button
+                      type="button"
+                      className="button-small"
+                      onClick={() => showSessionSales(current.id)}
+                    >
+                      Volver al turno actual
+                    </button>
+                  )}
+                </div>
+              )}
+              {sales === null ? (
+                <div className="admin-loading">
+                  <span className="spinner" />
+                </div>
+              ) : sales.length === 0 ? (
+                <p className="muted">Este turno no tiene ventas.</p>
+              ) : (
+                <ul className="cash-sale-list">
+                  {sales.map((sale) => (
+                    <li
+                      key={sale.orderId}
+                      className={expandedSale === sale.orderId ? 'is-open' : ''}
+                    >
+                      <button
+                        type="button"
+                        className="cash-sale-row"
+                        onClick={() => void toggleSale(sale)}
+                        aria-expanded={expandedSale === sale.orderId}
                       >
-                        <button
-                          type="button"
-                          className="cash-sale-row"
-                          onClick={() => void toggleSale(sale)}
-                          aria-expanded={expandedSale === sale.orderId}
-                        >
-                          <span className="cash-sale-table">{sale.tableName}</span>
-                          <span className="cash-sale-time">{formatTime(sale.paidAt)}</span>
-                          <span className="cash-sale-methods">
-                            {sale.methods
-                              .map((method) => PAYMENT_METHOD_LABELS[method])
-                              .join(' + ')}
+                        <span className="cash-sale-table">{sale.tableName}</span>
+                        <span className="cash-sale-time">{formatTime(sale.paidAt)}</span>
+                        <span className="cash-sale-methods">
+                          {sale.methods.map((method) => PAYMENT_METHOD_LABELS[method]).join(' + ')}
+                        </span>
+                        {sale.tipCents > 0 && (
+                          <span className="cash-sale-tip">
+                            + {formatCents(sale.tipCents)} propina
                           </span>
-                          {sale.tipCents > 0 && (
-                            <span className="cash-sale-tip">
-                              + {formatCents(sale.tipCents)} propina
-                            </span>
-                          )}
-                          <strong>{formatCents(sale.paidCents)}</strong>
-                          <span className="cash-sale-chevron" aria-hidden="true">
-                            {expandedSale === sale.orderId ? '−' : '+'}
-                          </span>
-                        </button>
+                        )}
+                        <strong>{formatCents(sale.paidCents)}</strong>
+                        <span className="cash-sale-chevron" aria-hidden="true">
+                          {expandedSale === sale.orderId ? '−' : '+'}
+                        </span>
+                      </button>
 
-                        {expandedSale === sale.orderId && (
-                          <div className="cash-sale-detail">
-                            {loadingBill === sale.orderId ? (
-                              <div className="admin-loading">
-                                <span className="spinner" />
-                              </div>
-                            ) : bills[sale.orderId] ? (
-                              <ul className="cash-sale-items">
-                                {bills[sale.orderId]!.lines.map((line) => (
-                                  <li key={line.id}>
-                                    <span>
-                                      {line.quantity}× {line.productName}
-                                    </span>
-                                    <span>{formatCents(line.totalCents)}</span>
-                                  </li>
-                                ))}
-                              </ul>
-                            ) : null}
-
-                            <ul className="cash-sale-payments">
-                              {sale.payments.map((payment) => (
-                                <li key={payment.id}>
-                                  <span className="bill-method">
-                                    {PAYMENT_METHOD_LABELS[payment.method]}
+                      {expandedSale === sale.orderId && (
+                        <div className="cash-sale-detail">
+                          {loadingBill === sale.orderId ? (
+                            <div className="admin-loading">
+                              <span className="spinner" />
+                            </div>
+                          ) : bills[sale.orderId] ? (
+                            <ul className="cash-sale-items">
+                              {bills[sale.orderId]!.lines.map((line) => (
+                                <li key={line.id}>
+                                  <span>
+                                    {line.quantity}× {line.productName}
                                   </span>
-                                  <span>{formatTime(payment.paidAt)}</span>
-                                  {payment.createdByName && <span>{payment.createdByName}</span>}
-                                  {payment.reference && (
-                                    <span className="bill-ref">{payment.reference}</span>
-                                  )}
-                                  <strong>{formatCents(payment.amountCents)}</strong>
+                                  <span>{formatCents(line.totalCents)}</span>
                                 </li>
                               ))}
                             </ul>
+                          ) : null}
 
-                            <div className="cash-sale-actions">
+                          <ul className="cash-sale-payments">
+                            {sale.payments.map((payment) => (
+                              <li key={payment.id}>
+                                <span className="bill-method">
+                                  {PAYMENT_METHOD_LABELS[payment.method]}
+                                </span>
+                                <span>{formatTime(payment.paidAt)}</span>
+                                {payment.createdByName && <span>{payment.createdByName}</span>}
+                                {payment.reference && (
+                                  <span className="bill-ref">{payment.reference}</span>
+                                )}
+                                <strong>{formatCents(payment.amountCents)}</strong>
+                              </li>
+                            ))}
+                          </ul>
+
+                          <div className="cash-sale-actions">
+                            <button
+                              type="button"
+                              className="button-small"
+                              onClick={() => void reprint(sale)}
+                            >
+                              Reimprimir comprobante
+                            </button>
+                            {canDelete && sale.orderStatus === 'closed' && (
                               <button
                                 type="button"
-                                className="button-small"
-                                onClick={() => void reprint(sale)}
+                                className="button-small is-danger"
+                                onClick={() => setSaleToDelete(sale)}
                               >
-                                Reimprimir comprobante
+                                <TrashIcon size={15} /> Borrar venta
                               </button>
-                              {canDelete && sale.orderStatus === 'closed' && (
-                                <button
-                                  type="button"
-                                  className="button-small is-danger"
-                                  onClick={() => setSaleToDelete(sale)}
-                                >
-                                  <TrashIcon size={15} /> Borrar venta
-                                </button>
-                              )}
-                            </div>
+                            )}
                           </div>
-                        )}
-                      </li>
-                    ))}
-                  </ul>
-                )}
-              </section>
+                        </div>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </section>
+          )}
 
+          {current && (
+            <>
               {Object.entries({
                 Efectivo: current.cashSalesCents,
                 Tarjeta: current.cardSalesCents,
@@ -520,70 +572,7 @@ export function CashPage() {
                   </div>
                 </section>
               ) : (
-                <p className="muted">Tu rol puede consultar la caja pero no abrirla ni cerrarla.</p>
-              )}
-            </>
-          ) : (
-            <>
-              {canManage ? (
-                <section className="panel cash-open">
-                  <h2>Abrir caja</h2>
-                  <p className="muted">
-                    Ingresá el fondo inicial (la plata con la que arranca el turno).
-                  </p>
-                  <div className="cash-open-fields">
-                    <label>
-                      <span>Fondo inicial</span>
-                      <input
-                        inputMode="decimal"
-                        placeholder="0,00"
-                        value={opening}
-                        onChange={(event) => setOpening(event.target.value)}
-                      />
-                    </label>
-                    <button
-                      type="button"
-                      className="button-primary"
-                      disabled={busy}
-                      onClick={() => void openCash()}
-                    >
-                      {busy ? 'Abriendo…' : 'Abrir caja'}
-                    </button>
-                  </div>
-                </section>
-              ) : (
-                <p className="muted">
-                  No hay una caja abierta. Pedile a caja o a un encargado que la abra.
-                </p>
-              )}
-
-              {difference !== null && closedResult && (
-                <section
-                  className={`panel cash-difference ${difference === 0 ? 'is-even' : 'is-off'}`}
-                >
-                  <h2>Arqueo del turno cerrado</h2>
-                  <div className="cash-difference-row">
-                    <div>
-                      <span className="bill-label">Esperado</span>
-                      <strong>{formatCents(closedResult.expectedCashCents)}</strong>
-                    </div>
-                    <div>
-                      <span className="bill-label">Contado</span>
-                      <strong>{formatCents(closedResult.countedCents ?? 0)}</strong>
-                    </div>
-                    <div>
-                      <span className="bill-label">Diferencia</span>
-                      <strong>{formatCents(difference)}</strong>
-                    </div>
-                  </div>
-                  <p>
-                    {difference === 0
-                      ? 'La caja cerró justa: el arqueo coincide con lo esperado.'
-                      : difference > 0
-                        ? `Sobran ${formatCents(difference)} en la caja.`
-                        : `Faltan ${formatCents(Math.abs(difference))} en la caja.`}
-                  </p>
-                </section>
+                <p className="muted">Tu rol puede consultar la caja pero no cerrarla.</p>
               )}
             </>
           )}
@@ -599,7 +588,6 @@ export function CashPage() {
                     <tr>
                       <th>Apertura</th>
                       <th>Estado</th>
-                      <th>Fondo</th>
                       <th>Ventas</th>
                       <th>Esperado</th>
                       <th>Contado</th>
@@ -609,7 +597,10 @@ export function CashPage() {
                   </thead>
                   <tbody>
                     {sessions.map((session) => (
-                      <tr key={session.id}>
+                      <tr
+                        key={session.id}
+                        className={salesSessionId === session.id ? 'is-selected' : undefined}
+                      >
                         <td>{formatTime(session.openedAt)}</td>
                         <td>
                           <span
@@ -618,7 +609,6 @@ export function CashPage() {
                             {session.status === 'open' ? 'Abierta' : 'Cerrada'}
                           </span>
                         </td>
-                        <td>{formatCents(session.openingCents)}</td>
                         <td>{formatCents(session.totalSalesCents)}</td>
                         <td>{formatCents(session.expectedCashCents)}</td>
                         <td>
@@ -639,7 +629,8 @@ export function CashPage() {
                           <button
                             type="button"
                             className="button-small"
-                            onClick={() => setSalesSessionId(session.id)}
+                            aria-pressed={salesSessionId === session.id}
+                            onClick={() => showSessionSales(session.id)}
                           >
                             Ver ventas
                           </button>

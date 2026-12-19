@@ -124,13 +124,6 @@ describe('dashboard del dueño', () => {
   it('coincide con los pagos y pedidos reales del día', async () => {
     await context.app.inject({
       method: 'POST',
-      url: '/api/cash/open',
-      headers: bearer(cashierToken),
-      payload: { openingCents: 0 },
-    });
-
-    await context.app.inject({
-      method: 'POST',
       url: `/api/tickets/${ticketId}/start`,
       headers: bearer(kitchenToken),
     });

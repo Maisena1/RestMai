@@ -271,13 +271,6 @@ describe('stock y recetas', () => {
     });
     expect(send.statusCode).toBe(200);
 
-    await context.app.inject({
-      method: 'POST',
-      url: '/api/cash/open',
-      headers: bearer(cashierToken),
-      payload: { openingCents: 0 },
-    });
-
     await payOrder();
     let ingredients = await listIngredients();
     expect(ingredients.find((item) => item.id === carneId)).toMatchObject({

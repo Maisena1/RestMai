@@ -644,3 +644,28 @@ del local.
   `differenceCents = countedCents - expectedCents`. Los turnos abiertos se calculan solos.
 - `DELETE /api/orders/:id` responde `204` y emite `order.updated`, `tables.updated`,
   `kitchen.updated` y `cash.updated`.
+
+## D-073 - Caja sin fondo inicial y "Ver ventas" de cualquier turno
+
+- La caja se abre automáticamente con el primer cobro del turno, sin fondo inicial: el pago crea
+  la sesión `open` con `openingCents = 0`, `openedBy` y `openedAt` del pago, en la misma transacción.
+  Si ya hay una sesión abierta en el local, se reutiliza. Un pago rechazado no abre la caja.
+- Se elimina `POST /api/cash/open`, `openCashSessionSchema`, `OpenCashSessionInput` y `api.cash.open`.
+  En la web desaparecen el panel "Abrir caja" y el bloque de fondo inicial en el cobro; el botón
+  **Cobrar** funciona directo aunque no haya turno abierto. Cerrar la caja sigue igual desde Caja,
+  con efectivo contado y notas.
+- El arqueo de los turnos nuevos queda `esperado = ventas en efectivo + propinas en efectivo`. Los
+  turnos cerrados anteriores conservan su `opening_cents` guardado y su recálculo histórico; no hay
+  migración de datos. El historial **Últimos turnos** oculta la columna **Fondo**, y la tarjeta
+  **Apertura** muestra la hora y quién abrió, sin monto.
+- Esto reemplaza la parte de D-029 sobre el fondo inicial y de D-053 sobre abrir una caja ante
+  `CASH_SESSION_CLOSED`.
+- **Ver ventas** ahora es un panel independiente del turno abierto: se muestra para el turno
+  seleccionado (`salesSessionId`), sea el actual o uno cerrado del historial. Al iniciar se elige el
+  turno abierto o, si no hay, el último cerrado.
+- El panel muestra estado, fecha/hora de apertura, quién abrió y total de ventas del turno; si hay
+  una caja abierta y se está mirando otro turno ofrece **Volver al turno actual**. El botón
+  **Ver ventas** de la fila marca el turno seleccionado y desplaza hasta el panel. Después de cerrar
+  la caja sigue mostrando las ventas del turno recién cerrado.
+- Se mantienen expandir ventas, **Reimprimir comprobante** y **Borrar venta** (dueño/encargado) con
+  el recálculo del arqueo; si el turno no tuvo ventas se muestra "Este turno no tiene ventas.".

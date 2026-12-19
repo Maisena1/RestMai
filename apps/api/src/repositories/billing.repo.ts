@@ -5,7 +5,6 @@ import {
   type CashSessionSummary,
   type CashSessionSale,
   type CloseCashSessionInput,
-  type OpenCashSessionInput,
   type Payment,
   type PaymentMethod,
   type RegisterPaymentInput,
@@ -138,12 +137,12 @@ export function getBill(db: AppDatabase, tenantId: string, orderId: string): Bil
   };
 }
 
-function requireOpenCashSession(
-  db: AppDatabase,
+function findOpenCashSession(
+  db: AppDatabase | Tx,
   tenantId: string,
   locationId: string,
-): typeof cashSessions.$inferSelect {
-  const session = db
+): typeof cashSessions.$inferSelect | undefined {
+  return db
     .select()
     .from(cashSessions)
     .where(
@@ -154,11 +153,35 @@ function requireOpenCashSession(
       ),
     )
     .get();
+}
 
-  if (!session) {
-    throw new HttpError(409, 'CASH_SESSION_CLOSED', 'Abrí la caja antes de cobrar');
-  }
-  return session;
+/**
+ * La caja se abre sola con el primer cobro del turno, sin fondo inicial.
+ * Si ya hay una sesión abierta en el local, se reutiliza.
+ */
+function getOrCreateOpenCashSession(
+  tx: Tx,
+  tenantId: string,
+  locationId: string,
+  userId: string,
+  at: string,
+): typeof cashSessions.$inferSelect {
+  const existing = findOpenCashSession(tx, tenantId, locationId);
+  if (existing) return existing;
+
+  const id = createId();
+  tx.insert(cashSessions)
+    .values({
+      id,
+      tenantId,
+      locationId,
+      status: 'open',
+      openingCents: 0,
+      openedBy: userId,
+      openedAt: at,
+    })
+    .run();
+  return tx.select().from(cashSessions).where(eq(cashSessions.id, id)).get()!;
 }
 
 export interface PaymentResult {
@@ -178,7 +201,6 @@ export function registerPayment(
     throw new HttpError(409, 'ORDER_NOT_OPEN', 'El pedido ya está cerrado');
   }
 
-  const session = requireOpenCashSession(db, tenantId, order.locationId);
   const bill = getBill(db, tenantId, orderId);
   if (input.amountCents > bill.dueCents) {
     throw new HttpError(
@@ -192,6 +214,7 @@ export function registerPayment(
   const closesOrder = bill.dueCents - input.amountCents === 0;
 
   db.transaction((tx) => {
+    const session = getOrCreateOpenCashSession(tx, tenantId, order.locationId, userId, paidAt);
     tx.insert(payments)
       .values({
         id: createId(),
@@ -553,38 +576,6 @@ export function listCashSessionSales(
   return [...byOrder.values()].sort((a, b) => b.paidAt.localeCompare(a.paidAt));
 }
 
-export function openCashSession(
-  db: AppDatabase,
-  tenantId: string,
-  locationId: string,
-  input: OpenCashSessionInput,
-  userId: string,
-): CashSessionSummary {
-  const existing = getOpenCashSession(db, tenantId, locationId);
-  if (existing) {
-    throw new HttpError(409, 'CASH_SESSION_OPEN', 'La caja ya está abierta');
-  }
-
-  const id = createId();
-  db.insert(cashSessions)
-    .values({
-      id,
-      tenantId,
-      locationId,
-      status: 'open',
-      openingCents: input.openingCents,
-      openedBy: userId,
-      openedAt: now(),
-    })
-    .run();
-
-  return buildCashSummary(
-    db,
-    tenantId,
-    db.select().from(cashSessions).where(eq(cashSessions.id, id)).get()!,
-  );
-}
-
 export function closeCashSession(
   db: AppDatabase,
   tenantId: string,
@@ -592,7 +583,10 @@ export function closeCashSession(
   input: CloseCashSessionInput,
   userId: string,
 ): CashSessionSummary {
-  const session = requireOpenCashSession(db, tenantId, locationId);
+  const session = findOpenCashSession(db, tenantId, locationId);
+  if (!session) {
+    throw new HttpError(409, 'CASH_SESSION_CLOSED', 'No hay una caja abierta para cerrar');
+  }
   const summary = buildCashSummary(db, tenantId, session);
   const differenceCents = input.countedCents - summary.expectedCashCents;
 

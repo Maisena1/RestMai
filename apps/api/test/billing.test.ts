@@ -120,20 +120,7 @@ afterAll(async () => {
 });
 
 describe('caja y cobros', () => {
-  it('cobra solo con una sesión de caja abierta', async () => {
-    const waiterPay = await context.app.inject({
-      method: 'POST',
-      url: `/api/orders/${orderId}/payments`,
-      headers: bearer(waiterToken),
-      payload: { method: 'cash', amountCents: 1000 },
-    });
-    expect(waiterPay.statusCode).toBe(409);
-    expect(waiterPay.json()).toMatchObject({ error: { code: 'CASH_SESSION_CLOSED' } });
-
-    const cashierPay = await pay({ method: 'cash', amountCents: 1000 });
-    expect(cashierPay.statusCode).toBe(409);
-    expect(cashierPay.json()).toMatchObject({ error: { code: 'CASH_SESSION_CLOSED' } });
-
+  it('no permite cerrar una caja que no está abierta y ya no hay alta manual', async () => {
     // El mozo puede ver la cuenta y consultar la caja.
     const bill = await context.app.inject({
       method: 'GET',
@@ -141,6 +128,7 @@ describe('caja y cobros', () => {
       headers: bearer(waiterToken),
     });
     expect(bill.statusCode).toBe(200);
+
     const cash = await context.app.inject({
       method: 'GET',
       url: '/api/cash/current',
@@ -148,45 +136,39 @@ describe('caja y cobros', () => {
     });
     expect(cash.statusCode).toBe(200);
     expect(cash.json()).toBeNull();
-  });
 
-  it('abre la caja una sola vez por local', async () => {
     const open = await context.app.inject({
       method: 'POST',
       url: '/api/cash/open',
       headers: bearer(cashierToken),
       payload: { openingCents: 50000 },
     });
-    expect(open.statusCode).toBe(201);
-    expect(open.json()).toMatchObject({
-      status: 'open',
-      openingCents: 50000,
-      expectedCashCents: 50000,
-    });
+    expect(open.statusCode).toBe(404);
 
-    const again = await context.app.inject({
+    const close = await context.app.inject({
       method: 'POST',
-      url: '/api/cash/open',
+      url: '/api/cash/close',
       headers: bearer(cashierToken),
-      payload: { openingCents: 1000 },
+      payload: { countedCents: 0 },
     });
-    expect(again.statusCode).toBe(409);
-    expect(again.json()).toMatchObject({ error: { code: 'CASH_SESSION_OPEN' } });
-
-    const current = await context.app.inject({
-      method: 'GET',
-      url: '/api/cash/current',
-      headers: bearer(cashierToken),
-    });
-    expect(current.json()).toMatchObject({ openingCents: 50000 });
+    expect(close.statusCode).toBe(409);
+    expect(close.json()).toMatchObject({ error: { code: 'CASH_SESSION_CLOSED' } });
   });
 
-  it('no permite pagar más que lo que falta y cobra en dos métodos', async () => {
+  it('abre la caja automáticamente con el primer cobro, sin fondo inicial', async () => {
     const { events, detach } = recordEvents();
 
     const overpay = await pay({ method: 'cash', amountCents: orderTotalCents + 1 });
     expect(overpay.statusCode).toBe(400);
     expect(overpay.json()).toMatchObject({ error: { code: 'PAYMENT_EXCEEDS_DUE' } });
+
+    // Un pago rechazado no abre la caja.
+    const beforePay = await context.app.inject({
+      method: 'GET',
+      url: '/api/cash/current',
+      headers: bearer(cashierToken),
+    });
+    expect(beforePay.json()).toBeNull();
 
     const cash = await pay({ method: 'cash', amountCents: 10000, tipCents: 1000 });
     expect(cash.statusCode).toBe(200);
@@ -197,6 +179,23 @@ describe('caja y cobros', () => {
       paidCents: 10000,
       tipCents: 1000,
       dueCents: orderTotalCents - 10000,
+    });
+
+    const opened = await context.app.inject({
+      method: 'GET',
+      url: '/api/cash/current',
+      headers: bearer(cashierToken),
+    });
+    expect(opened.statusCode).toBe(200);
+    const session = opened.json() as CashSessionSummary;
+    expect(session).toMatchObject({
+      status: 'open',
+      openingCents: 0,
+      paymentsCount: 1,
+      cashSalesCents: 10000,
+      cashTipsCents: 1000,
+      totalSalesCents: 10000,
+      expectedCashCents: 11000,
     });
 
     const card = await pay({ method: 'card', amountCents: orderTotalCents - 10000 });
@@ -216,6 +215,19 @@ describe('caja y cobros', () => {
     expect((await getTables(waiterToken)).find((table) => table.name === 'Mesa 1')?.status).toBe(
       'free',
     );
+
+    // El segundo cobro reutiliza el mismo turno abierto.
+    const sameSession = await context.app.inject({
+      method: 'GET',
+      url: '/api/cash/current',
+      headers: bearer(cashierToken),
+    });
+    expect(sameSession.json()).toMatchObject({
+      id: session.id,
+      paymentsCount: 2,
+      totalSalesCents: orderTotalCents,
+      expectedCashCents: 11000,
+    });
 
     expect(events.some((event) => event.type === 'order.updated')).toBe(true);
     expect(events.some((event) => event.type === 'cash.updated')).toBe(true);
@@ -247,24 +259,24 @@ describe('caja y cobros', () => {
   });
 
   it('cierra la caja con arqueo y diferencia', async () => {
-    // Apertura 50.000 + efectivo 10.000 + propina en efectivo 1.000 = 61.000.
+    // Sin fondo inicial: efectivo 10.000 + propina en efectivo 1.000 = 11.000.
     const close = await context.app.inject({
       method: 'POST',
       url: '/api/cash/close',
       headers: bearer(cashierToken),
-      payload: { countedCents: 61500, notes: 'Faltan $5 por un vuelto' },
+      payload: { countedCents: 11500, notes: 'Faltan $5 por un vuelto' },
     });
     expect(close.statusCode).toBe(200);
     const session = close.json() as CashSessionSummary;
     expect(session).toMatchObject({
       status: 'closed',
-      openingCents: 50000,
+      openingCents: 0,
       cashSalesCents: 10000,
       cardSalesCents: orderTotalCents - 10000,
       totalSalesCents: orderTotalCents,
       cashTipsCents: 1000,
-      expectedCashCents: 61000,
-      countedCents: 61500,
+      expectedCashCents: 11000,
+      countedCents: 11500,
       differenceCents: 500,
     });
 

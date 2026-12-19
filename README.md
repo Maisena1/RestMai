@@ -215,12 +215,11 @@ Formato de error uniforme: `{"error": {"code": "CODIGO", "message": "Texto para 
 | GET    | `/api/orders/frequent-products`  | `orders:read`    | Productos más pedidos para el comandero.                  |
 | POST   | `/api/orders/:id/request-bill`   | `orders:write`   | Marca la mesa como "pidió la cuenta".                     |
 | GET    | `/api/orders/:id/bill`           | `payments:read`  | Cuenta de la mesa: ítems, pagos, propina y saldo.         |
-| POST   | `/api/orders/:id/payments`       | `payments:write` | Registra un pago (efectivo, tarjeta, transferencia…).     |
+| POST   | `/api/orders/:id/payments`       | `payments:write` | Registra un pago; el primero del turno abre la caja.      |
 | DELETE | `/api/orders/:id/payments/:pid`  | `payments:write` | Deshace un pago y reabre la mesa si hacía falta.          |
 | DELETE | `/api/orders/:id`                | `sales:delete`   | Borra una venta cobrada, devuelve stock y recalcula caja. |
 | GET    | `/api/cash/current`              | `cash:read`      | Sesión de caja abierta del local (o `null`).              |
 | GET    | `/api/cash/sessions`             | `cash:read`      | Últimos turnos de caja con arqueos.                       |
-| POST   | `/api/cash/open`                 | `cash:write`     | Abre la caja con el fondo inicial.                        |
 | POST   | `/api/cash/close`                | `cash:write`     | Cierra la caja con arqueo y diferencia.                   |
 | GET    | `/api/ingredients`               | `stock:read`     | Insumos con stock, mínimo y reposición sugerida.          |
 | POST   | `/api/ingredients`               | `stock:write`    | Crea un insumo.                                           |

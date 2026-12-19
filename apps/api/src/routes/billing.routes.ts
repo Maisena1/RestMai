@@ -1,7 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import {
   closeCashSessionSchema,
-  openCashSessionSchema,
   paymentParamsSchema,
   registerPaymentSchema,
 } from '@restmai/shared';
@@ -16,7 +15,6 @@ import {
   getOpenCashSession,
   listCashSessions,
   listCashSessionSales,
-  openCashSession,
   registerPayment,
   removePayment,
 } from '../repositories/billing.repo';
@@ -100,19 +98,6 @@ export function billingRoutes(db: AppDatabase, hub: RealtimeHub) {
     app.get('/cash/sessions/:id/sales', { preHandler: canReadCash }, async (request) => {
       const id = parseIdParam(request.params);
       return listCashSessionSales(db, request.user.tenantId, locationId(request.user), id);
-    });
-
-    app.post('/cash/open', { preHandler: canWriteCash }, async (request, reply) => {
-      const input = parseWith(openCashSessionSchema, request.body);
-      const session = openCashSession(
-        db,
-        request.user.tenantId,
-        locationId(request.user),
-        input,
-        request.user.sub,
-      );
-      broadcastCashUpdated(hub, request.user.tenantId);
-      return reply.code(201).send(session);
     });
 
     app.post('/cash/close', { preHandler: canWriteCash }, async (request) => {

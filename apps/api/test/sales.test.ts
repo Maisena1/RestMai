@@ -36,17 +36,6 @@ interface PaymentResultDto {
   closed: boolean;
 }
 
-async function openCash(openingCents: number): Promise<CashSessionSummary> {
-  const response = await context.app.inject({
-    method: 'POST',
-    url: '/api/cash/open',
-    headers: bearer(ownerToken),
-    payload: { openingCents },
-  });
-  expect(response.statusCode).toBe(201);
-  return response.json() as CashSessionSummary;
-}
-
 async function closeCash(countedCents: number): Promise<CashSessionSummary> {
   const response = await context.app.inject({
     method: 'POST',
@@ -235,13 +224,18 @@ afterAll(async () => {
 
 describe('borrar ventas', () => {
   it('borra una venta cobrada, devuelve stock y la saca de caja y dashboard', async () => {
-    const session = await openCash(10000);
     const orderId = await sell(0, 2);
     const bill = await getBill(orderId);
+    const session = await currentCash();
+    expect(session).toMatchObject({
+      openingCents: 0,
+      totalSalesCents: bill.totalCents,
+      expectedCashCents: bill.totalCents,
+    });
+    const sessionId = session!.id;
 
     expect(await stockQty()).toBe(800); // 1000 - 2 × 100 g
-    expect(await sessionSales(session.id)).toHaveLength(1);
-    expect((await currentCash())?.totalSalesCents).toBe(bill.totalCents);
+    expect(await sessionSales(sessionId)).toHaveLength(1);
     expect((await getDashboard()).topProducts[0]?.name).toBe('Empanadas de carne (3 unidades)');
 
     const removed = await deleteSale(orderId, ownerToken);
@@ -254,12 +248,13 @@ describe('borrar ventas', () => {
     });
     expect(missing.statusCode).toBe(404);
 
-    expect(await sessionSales(session.id)).toEqual([]);
+    expect(await sessionSales(sessionId)).toEqual([]);
     const cash = await currentCash();
     expect(cash).toMatchObject({
+      openingCents: 0,
       paymentsCount: 0,
       totalSalesCents: 0,
-      expectedCashCents: 10000,
+      expectedCashCents: 0,
     });
 
     const dashboard = await getDashboard();
@@ -326,15 +321,23 @@ describe('borrar ventas', () => {
   });
 
   it('recalcula el arqueo de un turno cerrado al borrar una venta', async () => {
-    const first = await closeCash(10000);
-    expect(first).toMatchObject({ totalSalesCents: 0, expectedCashCents: 10000 });
+    // Cierra el turno abierto que quedó de las pruebas anteriores, sin ventas.
+    const first = await closeCash(0);
+    expect(first).toMatchObject({
+      openingCents: 0,
+      totalSalesCents: 0,
+      expectedCashCents: 0,
+    });
 
-    const session = await openCash(5000);
     const orderId = await sell(3);
+    const session = await currentCash();
+    expect(session).not.toBeNull();
+    const sessionId = session!.id;
     const bill = await getBill(orderId);
-    const counted = 5000 + bill.totalCents;
+    const counted = bill.totalCents;
     const closed = await closeCash(counted);
     expect(closed).toMatchObject({
+      openingCents: 0,
       totalSalesCents: bill.totalCents,
       expectedCashCents: counted,
       countedCents: counted,
@@ -345,46 +348,48 @@ describe('borrar ventas', () => {
     expect(removed.statusCode).toBe(204);
 
     const history = await listCashSessions();
-    const updated = history.find((item) => item.id === session.id);
+    const updated = history.find((item) => item.id === sessionId);
     expect(updated).toMatchObject({
       status: 'closed',
+      openingCents: 0,
       paymentsCount: 0,
       totalSalesCents: 0,
-      expectedCashCents: 5000,
+      expectedCashCents: 0,
       countedCents: counted,
-      differenceCents: counted - 5000,
+      differenceCents: counted,
     });
-    expect(await sessionSales(session.id)).toEqual([]);
+    expect(await sessionSales(sessionId)).toEqual([]);
     expect(await stockQty()).toBe(1000);
     expect((await getDashboard()).salesCents).toBe(0);
   });
 
   it('recalcula todos los turnos cerrados si la venta se pagó en más de uno', async () => {
-    const first = await openCash(0);
     const orderId = await openOrder(4);
     await addItem(orderId, 1);
 
     const partial = await payCash(orderId, 300000);
     expect(partial.closed).toBe(false);
-    await closeCash(300000);
+    const first = await closeCash(300000);
+    expect(first).toMatchObject({ openingCents: 0, status: 'closed' });
 
-    await openCash(0);
     const rest = await payCash(orderId, 390000);
     expect(rest.closed).toBe(true);
-    expect(first.status).toBe('open');
     const second = await closeCash(390000);
+    expect(second).toMatchObject({ openingCents: 0, status: 'closed' });
 
     const removed = await deleteSale(orderId, ownerToken);
     expect(removed.statusCode).toBe(204);
 
     const history = await listCashSessions();
     expect(history.find((item) => item.id === first.id)).toMatchObject({
+      openingCents: 0,
       totalSalesCents: 0,
       expectedCashCents: 0,
       countedCents: 300000,
       differenceCents: 300000,
     });
     expect(history.find((item) => item.id === second.id)).toMatchObject({
+      openingCents: 0,
       totalSalesCents: 0,
       expectedCashCents: 0,
       countedCents: 390000,

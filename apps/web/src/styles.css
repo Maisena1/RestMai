@@ -4719,6 +4719,10 @@ textarea::placeholder {
   background: rgba(251, 228, 217, 0.35);
 }
 
+.data-table tr.is-selected td {
+  background: var(--accent-soft);
+}
+
 .section-head {
   display: flex;
   align-items: center;
@@ -5342,29 +5346,6 @@ textarea::placeholder {
   color: var(--muted);
 }
 
-.bill-cash-closed {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  padding: 12px;
-  border: 1px solid rgba(201, 146, 33, 0.45);
-  border-radius: var(--radius-sm);
-  background: var(--amber-soft);
-}
-
-.bill-cash-closed h3 {
-  font-size: 0.95rem;
-}
-
-.bill-cash-closed p {
-  font-size: 0.9rem;
-  color: var(--ink-soft);
-}
-
-.bill-cash-closed .bill-fields {
-  align-items: end;
-}
-
 /* ---------- Menu lateral con burger ---------- */
 
 .topbar {
@@ -5467,6 +5448,20 @@ textarea::placeholder {
 
 .cash-sales {
   margin-bottom: 16px;
+  scroll-margin-top: 16px;
+}
+
+.cash-sales-context {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.cash-sales-context p {
+  margin: 0;
 }
 
 .cash-sale-list {

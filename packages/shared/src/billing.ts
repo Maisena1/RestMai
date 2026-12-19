@@ -63,7 +63,7 @@ export interface CashSessionSummary {
   totalSalesCents: Cents;
   tipsCents: Cents;
   cashTipsCents: Cents;
-  /** Efectivo que debería haber en la caja: apertura + ventas y propinas en efectivo. */
+  /** Efectivo que debería haber en la caja: apertura histórica + ventas y propinas en efectivo. */
   expectedCashCents: Cents;
   countedCents: Cents | null;
   differenceCents: Cents | null;
@@ -141,10 +141,6 @@ export const registerPaymentSchema = z.object({
   reference: z.string().trim().max(80).nullable().optional(),
 });
 
-export const openCashSessionSchema = z.object({
-  openingCents: centsSchema,
-});
-
 export const closeCashSessionSchema = z.object({
   countedCents: centsSchema,
   notes: z.string().trim().max(300).nullable().optional(),
@@ -153,5 +149,4 @@ export const closeCashSessionSchema = z.object({
 export const paymentParamsSchema = z.object({ id: z.uuid(), paymentId: z.uuid() });
 
 export type RegisterPaymentInput = z.infer<typeof registerPaymentSchema>;
-export type OpenCashSessionInput = z.infer<typeof openCashSessionSchema>;
 export type CloseCashSessionInput = z.infer<typeof closeCashSessionSchema>;

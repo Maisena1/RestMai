@@ -307,8 +307,6 @@ export const api = {
     sessions: (limit = 10) => request<CashSessionSummary[]>(`/cash/sessions?limit=${limit}`),
     sessionSales: (sessionId: string) =>
       request<CashSessionSale[]>(`/cash/sessions/${sessionId}/sales`),
-    open: (openingCents: number) =>
-      request<CashSessionSummary>('/cash/open', { method: 'POST', body: { openingCents } }),
     close: (countedCents: number, notes?: string | null) =>
       request<CashSessionSummary>('/cash/close', {
         method: 'POST',

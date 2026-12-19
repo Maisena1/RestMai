@@ -96,13 +96,6 @@ describe('idempotencia de la cola offline', () => {
   });
 
   it('registra un pago una sola vez con la misma clave', async () => {
-    await context.app.inject({
-      method: 'POST',
-      url: '/api/cash/open',
-      headers: bearer(cashierToken),
-      payload: { openingCents: 0 },
-    });
-
     const billResponse = await context.app.inject({
       method: 'GET',
       url: `/api/orders/${orderId}/bill`,

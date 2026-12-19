@@ -65,8 +65,6 @@ export function BillPanel({ order, canCollect, onClose, onChanged, lite = false 
   const [showReceipt, setShowReceipt] = useState(false);
   const [printState, setPrintState] = useState<'idle' | 'printing' | 'ok' | 'error'>('idle');
   const [printError, setPrintError] = useState('');
-  const [cashClosed, setCashClosed] = useState(false);
-  const [openingAmount, setOpeningAmount] = useState('');
 
   const loadBill = useCallback(async () => {
     try {
@@ -172,7 +170,6 @@ export function BillPanel({ order, canCollect, onClose, onChanged, lite = false 
       setTip('');
       setReference('');
       setSelectedLines([]);
-      setCashClosed(false);
       setNotice({
         kind: 'success',
         text: result.closed
@@ -185,15 +182,10 @@ export function BillPanel({ order, canCollect, onClose, onChanged, lite = false 
       }
       onChanged();
     } catch (error) {
-      if (error instanceof ApiError && error.code === 'CASH_SESSION_CLOSED') {
-        // La caja está cerrada: se ofrece abrir una nueva y cobrar.
-        setCashClosed(true);
-      } else {
-        setNotice({
-          kind: 'error',
-          text: error instanceof ApiError ? error.message : 'No pudimos registrar el pago.',
-        });
-      }
+      setNotice({
+        kind: 'error',
+        text: error instanceof ApiError ? error.message : 'No pudimos registrar el pago.',
+      });
     } finally {
       setBusy(false);
     }
@@ -202,29 +194,6 @@ export function BillPanel({ order, canCollect, onClose, onChanged, lite = false 
   async function submitPayment() {
     if (!canSubmit || amountCents === null) return;
     await registerPayment(amountCents);
-  }
-
-  async function openCashAndPay() {
-    const cents = parsePesos(openingAmount);
-    if (cents === null || cents < 0) {
-      setNotice({ kind: 'error', text: 'Ingresá el fondo inicial de la caja nueva.' });
-      return;
-    }
-    setBusy(true);
-    try {
-      await api.cash.open(cents);
-      setCashClosed(false);
-      setOpeningAmount('');
-      const value = amountCents !== null && amountCents > 0 ? amountCents : dueCents;
-      await registerPayment(value);
-    } catch (error) {
-      setNotice({
-        kind: 'error',
-        text: error instanceof ApiError ? error.message : 'No pudimos abrir la caja.',
-      });
-    } finally {
-      setBusy(false);
-    }
   }
 
   async function removePayment(paymentId: string) {
@@ -489,57 +458,22 @@ export function BillPanel({ order, canCollect, onClose, onChanged, lite = false 
                   </div>
                 )}
 
-                {cashClosed ? (
-                  <div className="bill-cash-closed">
-                    <h3>La caja está cerrada</h3>
-                    <p>¿Querés abrir una caja nueva para cobrar esta mesa?</p>
-                    <div className="bill-fields">
-                      <label>
-                        <span>Fondo inicial</span>
-                        <input
-                          inputMode="decimal"
-                          placeholder="0,00"
-                          value={openingAmount}
-                          onChange={(event) => setOpeningAmount(event.target.value)}
-                        />
-                      </label>
-                      <button
-                        type="button"
-                        className="button-primary"
-                        onClick={() => void openCashAndPay()}
-                        disabled={busy}
-                      >
-                        {busy ? 'Abriendo…' : 'Abrir caja y cobrar'}
-                      </button>
-                    </div>
-                    <button
-                      type="button"
-                      className="link-button"
-                      onClick={() => setCashClosed(false)}
-                    >
-                      Ahora no
-                    </button>
-                  </div>
-                ) : (
-                  <>
-                    <button
-                      type="button"
-                      className="button-primary bill-submit"
-                      disabled={!canSubmit}
-                      onClick={() => void submitPayment()}
-                    >
-                      {busy
-                        ? 'Registrando…'
-                        : amountCents !== null && amountCents > 0
-                          ? `Cobrar ${formatCents(amountCents)}`
-                          : 'Cobrar'}
-                    </button>
-                    {amountCents !== null && amountCents > dueCents && (
-                      <p className="bill-hint is-error">
-                        El importe supera lo que falta ({formatCents(dueCents)}).
-                      </p>
-                    )}
-                  </>
+                <button
+                  type="button"
+                  className="button-primary bill-submit"
+                  disabled={!canSubmit}
+                  onClick={() => void submitPayment()}
+                >
+                  {busy
+                    ? 'Registrando…'
+                    : amountCents !== null && amountCents > 0
+                      ? `Cobrar ${formatCents(amountCents)}`
+                      : 'Cobrar'}
+                </button>
+                {amountCents !== null && amountCents > dueCents && (
+                  <p className="bill-hint is-error">
+                    El importe supera lo que falta ({formatCents(dueCents)}).
+                  </p>
                 )}
               </div>
             </>
