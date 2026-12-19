@@ -122,12 +122,13 @@ export function LoginPage() {
       <section className="login-hero">
         <Brand to="/login" />
         <div className="login-hero-copy">
-          <p className="eyebrow">Sistema para tu restaurante</p>
+          <p className="eyebrow">Sistema para El Mercado</p>
           <h1>
-            Entrá y poné
+            Cafe
             <br />
-            el local <em>en marcha.</em>
+            del <em>Mercado</em>
           </h1>
+          <h1>Hola Fabi</h1>
           <p className="lead">
             Elegí tu nombre, marcá tu PIN y listo. Sin contraseñas largas ni vueltas: pensado para
             arrancar el turno en segundos.
@@ -146,12 +147,6 @@ export function LoginPage() {
               <CheckIcon size={17} /> Administración simple para encargados
             </li>
           </ul>
-          {import.meta.env.DEV && (
-            <div className="demo-hint">
-              <span className="demo-hint-label">Demo</span>
-              <span>Valentina (dueña) 1234 · Martín (encargado) 2345 · Lucía (mozo) 3456</span>
-            </div>
-          )}
         </div>
         <p className="login-footnote">RestMai · Salón, cocina, caja y stock</p>
       </section>

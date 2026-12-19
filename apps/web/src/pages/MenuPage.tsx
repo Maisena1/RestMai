@@ -76,7 +76,7 @@ export function MenuPage() {
       <header className="page-head">
         <div>
           <p className="eyebrow">Carta · Fase 2</p>
-          <h1>El menú, siempre a mano.</h1>
+          <h1>El Menu del Mercado</h1>
           <p className="page-lead">
             {state === 'ready'
               ? `${totals.products} productos en ${totals.categories} categorías`

@@ -564,7 +564,7 @@ export function StockPage() {
       <header className="page-head">
         <div>
           <p className="eyebrow">Stock y recetas · Fase 5</p>
-          <h1>Insumos bajo control.</h1>
+          <h1>Insumos Del Mercado</h1>
           <p className="page-lead">
             Cada venta descuenta los insumos de la receta del producto. Los mínimos disparan la
             alerta y la reposición sugerida sale de las ventas de los últimos 14 días.

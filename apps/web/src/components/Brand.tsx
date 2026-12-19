@@ -4,11 +4,11 @@ export function Brand({ to = '/menu', compact = false }: { to?: string; compact?
   return (
     <Link className="brand" to={to} aria-label="RestMai, inicio">
       <span className="brand-mark" aria-hidden="true">
-        R
+        M
       </span>
       {!compact && (
         <span className="brand-name">
-          Rest<span>Mai</span>
+          Cafe<span>Mercado</span>
         </span>
       )}
     </Link>
